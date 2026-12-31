@@ -120,8 +120,8 @@
     </nav>
     <div class="p-4 border-t border-studio-border bg-studio-bg/60 space-y-2.5">
       <div>
-        <div id="sidebar-pro-name" class="text-xs font-bold text-slate-900 truncate">Nemoel Araujo</div>
-        <div id="sidebar-pro-crn" class="text-[11px] text-studio-emerald font-semibold">CRN3 72196</div>
+        <div id="sidebar-pro-name" class="text-xs font-bold text-slate-900 truncate">Nutricionista</div>
+        <div id="sidebar-pro-crn" class="text-[11px] text-studio-emerald font-semibold">CRN</div>
       </div>
       <div class="flex gap-1.5">
         <button onclick="exportBackupJSON()" class="flex-1 text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-border bg-white text-slate-700 hover:bg-slate-50 transition">Exportar Backup</button>
@@ -569,8 +569,13 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div class="text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Curvas de Crescimento & Interpretação</div>
-                  <div id="ant-growth-subtitle" class="text-[10px] text-slate-500">Referência OMS (triagem) / Intergrowth-21st (prematuros)</div>
+                  <div id="ant-growth-subtitle" class="text-[10px] text-slate-500">Referência OMS LMS / Intergrowth-21st LMS</div>
                 </div>
+                <button onclick="sendGrowthToAnamnesis()" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-studio-emerald text-white hover:bg-studio-emeraldDark transition">Enviar para Anamnese & PDF</button>
+              </div>
+              <div id="ant-growth-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+              <div class="text-[10px] text-slate-400 italic">Cálculo via Box-Cox (LMS) com interpolação por sexo e idade (OMS 0–60 meses / Intergrowth-21st 24–42 semanas).</div>
+            </div>
                 <button onclick="sendGrowthToAnamnesis()" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-studio-emerald text-white hover:bg-studio-emeraldDark transition">Enviar para Anamnese & PDF</button>
               </div>
               <div id="ant-growth-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
@@ -874,43 +879,83 @@
   <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
 
   <!-- Supabase Auth & Cloud Sync Modal -->
-  <div id="auth-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-studio w-full max-w-md p-6 space-y-4 bg-white">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Conta do Prescritor & Nuvem</h3>
-          <p class="text-[11px] text-slate-500">Cada nutricionista tem acesso isolado via Supabase (PostgreSQL + RLS).</p>
+  <div id="auth-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl rounded-3xl overflow-hidden shadow-2xl border border-white/20 grid grid-cols-1 md:grid-cols-12 bg-white">
+      <!-- Left Editorial Brand Panel -->
+      <div class="hidden md:flex md:col-span-5 bg-gradient-to-br from-[#0F5C4D] via-[#0B463A] to-[#08352C] text-white p-8 flex-col justify-between">
+        <div class="space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-1 h-7 rounded-full bg-gradient-to-b from-emerald-300 to-[#C97B4B]"></div>
+            <div>
+              <div class="font-display font-extrabold text-xl leading-none tracking-tight">Nexo <span class="text-emerald-200 font-bold">Nutri</span></div>
+              <div class="text-[9.5px] font-medium uppercase tracking-[0.2em] text-emerald-100/70 mt-1">Clinical Studio</div>
+            </div>
+          </div>
+          <p class="text-sm text-emerald-50/90 leading-relaxed pt-2">
+            Prontuário, prescrição oral e enteral, curvas pediátricas e impressão A4 com a sua identidade — em um só lugar.
+          </p>
         </div>
-        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
-      </div>
-
-      <div id="auth-config-box" class="bg-studio-bg border border-studio-border rounded-xl p-3 space-y-2 text-xs">
-        <div class="font-bold text-slate-700">1. Conexão Supabase (opcional enquanto local)</div>
-        <input id="sb-url" type="url" placeholder="https://SEU-PROJETO.supabase.co" class="input-studio text-xs" />
-        <input id="sb-key" type="text" placeholder="Anon Public Key" class="input-studio text-xs" />
-        <button onclick="saveSupabaseConfig()" class="w-full py-1.5 rounded-lg border border-studio-emerald text-studio-emerald font-semibold hover:bg-studio-emeraldSoft transition">Salvar & Conectar</button>
-      </div>
-
-      <div id="auth-login-box" class="space-y-2.5 text-xs">
-        <div class="font-bold text-slate-700">2. Entrar ou Criar Conta</div>
-        <input id="auth-email" type="email" placeholder="seu@email.com" class="input-studio text-xs" />
-        <input id="auth-password" type="password" placeholder="Senha (mín. 6 caracteres)" class="input-studio text-xs" />
-        <div class="flex gap-2">
-          <button onclick="cloudSignIn()" class="flex-1 py-2 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Entrar</button>
-          <button onclick="cloudSignUp()" class="flex-1 py-2 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Criar Conta</button>
+        <div class="space-y-2.5 text-xs text-emerald-100/85">
+          <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#C97B4B]"></span> Consultório, Hospital, Pediatria & Neo</div>
+          <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#C97B4B]"></span> PDF com logo, assinatura e papel timbrado</div>
+          <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#C97B4B]"></span> Dados isolados por nutricionista na nuvem</div>
         </div>
       </div>
 
-      <div id="auth-logged-box" class="hidden space-y-3 text-xs">
-        <div class="bg-studio-emeraldSoft border border-studio-emerald/25 rounded-xl p-3">
-          <div class="text-[10px] font-bold uppercase text-studio-emerald">Conectado como</div>
-          <div id="auth-user-email" class="font-bold text-slate-900 mt-0.5">—</div>
+      <!-- Right Auth Form Panel -->
+      <div class="md:col-span-7 p-6 sm:p-8 space-y-5 bg-white">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-900">Acesse sua conta</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Entre para sincronizar seus atendimentos ou crie seu acesso.</p>
+          </div>
+          <button id="auth-close-btn" onclick="closeAuthModal()" class="hidden text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
         </div>
-        <div class="flex gap-2">
-          <button onclick="cloudPushState()" class="flex-1 py-2 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Enviar para Nuvem</button>
-          <button onclick="cloudPullState()" class="flex-1 py-2 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Baixar da Nuvem</button>
+
+        <div id="auth-config-box" class="hidden bg-studio-bg border border-studio-border rounded-xl p-3 space-y-2 text-xs">
+          <div class="font-bold text-slate-700">1. Conexão Supabase</div>
+          <input id="sb-url" type="url" placeholder="https://SEU-PROJETO.supabase.co" class="input-studio text-xs" />
+          <input id="sb-key" type="text" placeholder="Anon Public Key" class="input-studio text-xs" />
+          <button onclick="saveSupabaseConfig()" class="w-full py-1.5 rounded-lg border border-studio-emerald text-studio-emerald font-semibold hover:bg-studio-emeraldSoft transition">Salvar & Conectar</button>
         </div>
-        <button onclick="cloudSignOut()" class="w-full py-1.5 rounded-lg text-rose-600 font-semibold hover:bg-rose-50 transition">Sair da Conta</button>
+
+        <div id="auth-login-box" class="space-y-3 text-xs">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">E-mail profissional</label>
+            <input id="auth-email" type="email" placeholder="seu@email.com" class="input-studio" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Senha</label>
+            <input id="auth-password" type="password" placeholder="Mínimo 6 caracteres" class="input-studio" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="cloudSignIn()" class="flex-1 py-2.5 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Entrar</button>
+            <button onclick="cloudSignUp()" class="flex-1 py-2.5 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Criar Conta</button>
+          </div>
+        </div>
+
+        <div id="auth-logged-box" class="hidden space-y-3 text-xs">
+          <div class="bg-studio-emeraldSoft border border-studio-emerald/25 rounded-xl p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase text-studio-emerald">Conectado como</span>
+              <span id="auth-admin-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ADMIN</span>
+            </div>
+            <div id="auth-user-email" class="font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div id="auth-admin-panel" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Painel do Administrador</div>
+            <div id="admin-metrics-text" class="text-[11px] text-slate-700">—</div>
+            <div class="flex gap-2">
+              <button onclick="exportBackupJSON()" class="flex-1 py-1.5 rounded-lg border border-studio-border bg-white text-slate-700 font-semibold hover:bg-slate-100 transition">Exportar Backup JSON</button>
+              <button onclick="togglePanel('auth-config-box')" class="flex-1 py-1.5 rounded-lg border border-studio-border bg-white text-slate-700 font-semibold hover:bg-slate-100 transition">Chaves Supabase</button>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="cloudPushState()" class="flex-1 py-2.5 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Enviar para Nuvem</button>
+            <button onclick="cloudPullState()" class="flex-1 py-2.5 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Baixar da Nuvem</button>
+          </div>
+          <button onclick="cloudSignOut()" class="w-full py-1.5 rounded-lg text-rose-600 font-semibold hover:bg-rose-50 transition">Sair da Conta</button>
+        </div>
       </div>
     </div>
   </div>
@@ -985,7 +1030,7 @@
       enteral: { mode:'continuous', hours:20, stages:6, flushVol:50, flushInterval:'6', flushStart:'06:00', route:'SNE (posição gástrica)', items:[] },
       foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
       formulas: JSON.parse(JSON.stringify(DEFAULT_FORMULAS)),
-      pro: { name:'Nemoel Araujo', crn:'CRN3 72196', place:'', phone:'', insta:'', email:'', logoData:'', signatureData:'', letterheadData:'' },
+      pro: { name:'Nutricionista', crn:'CRN', place:'', phone:'', insta:'', email:'', logoData:'', signatureData:'', letterheadData:'' },
       printTheme: 'emerald',
       printDensity: 'comfortable'
     };
@@ -1332,8 +1377,8 @@
       document.getElementById('ent-flush-vol').value = state.enteral.flushVol ?? 50;
       document.getElementById('ent-flush-interval').value = state.enteral.flushInterval || '6';
       document.getElementById('ent-flush-start').value = state.enteral.flushStart || '06:00';
-      document.getElementById('pro-name').value = state.pro.name || 'Nemoel Araujo';
-      document.getElementById('pro-crn').value = state.pro.crn || 'CRN3 72196';
+      document.getElementById('pro-name').value = state.pro.name || 'Nutricionista';
+      document.getElementById('pro-crn').value = state.pro.crn || 'CRN';
       document.getElementById('pro-place').value = state.pro.place || '';
       document.getElementById('pro-phone').value = state.pro.phone || '';
       document.getElementById('pro-insta').value = state.pro.insta || '';
@@ -1440,8 +1485,8 @@
       state.enteral.flushInterval = document.getElementById('ent-flush-interval').value;
       state.enteral.flushStart = document.getElementById('ent-flush-start').value;
 
-      state.pro.name = document.getElementById('pro-name').value || 'Nemoel Araujo';
-      state.pro.crn = document.getElementById('pro-crn').value || 'CRN3 72196';
+      state.pro.name = document.getElementById('pro-name').value || 'Nutricionista';
+      state.pro.crn = document.getElementById('pro-crn').value || 'CRN';
       state.pro.place = document.getElementById('pro-place').value || '';
       state.pro.phone = document.getElementById('pro-phone').value || '';
       state.pro.insta = document.getElementById('pro-insta').value || '';
@@ -1845,57 +1890,187 @@
     /* ==================== SCREENING (TRIAGEM) ==================== */
     const SCREENING_TOOLS = {
       nrs2002: {
-        title: 'NRS-2002 (Adulto Hospitalar)',
+        title: 'NRS-2002 — Triagem de Risco Nutricional (Completa)',
+        subtitle: 'Parte 1: Triagem inicial (4 perguntas). Se qualquer resposta for "Sim", preencha a Parte 2 (escore final de 0 a 7).',
         items: [
-          { id:'nrs_imc', text:'IMC < 20,5 kg/m²', pts:1 },
-          { id:'nrs_loss', text:'Perda de peso nos últimos 3 meses', pts:1 },
-          { id:'nrs_intake', text:'Redução da ingestão alimentar na última semana', pts:1 },
-          { id:'nrs_severe', text:'Paciente gravemente enfermo (ex.: UTI)', pts:2 },
-          { id:'nrs_age', text:'Idade ≥ 70 anos (+1 ponto adicional)', pts:1 }
+          {
+            id:'nrs_t1_imc', section:'Parte 1 (Inicial) — IMC', pts:0,
+            question:'1. O IMC é < 20,5 kg/m²?',
+            details:['Se "Sim", prossiga para a Parte 2.']
+          },
+          {
+            id:'nrs_t1_loss', section:'Parte 1 (Inicial) — Perda de Peso', pts:0,
+            question:'2. O paciente perdeu peso nos últimos 3 meses?',
+            details:['Se "Sim", prossiga para a Parte 2.']
+          },
+          {
+            id:'nrs_t1_intake', section:'Parte 1 (Inicial) — Ingestão Alimentar', pts:0,
+            question:'3. O paciente teve diminuição da ingestão alimentar na última semana?',
+            details:['Se "Sim", prossiga para a Parte 2.']
+          },
+          {
+            id:'nrs_t1_severe', section:'Parte 1 (Inicial) — Doença Grave', pts:0,
+            question:'4. O paciente está gravemente doente (ex.: em UTI)?',
+            details:['Se todas as respostas da Parte 1 forem "Não", reavaliar semanalmente.']
+          },
+          {
+            id:'nrs_en_1', section:'Parte 2 — Estado Nutricional (Leve: +1 pt)', pts:1,
+            question:'Perda de peso > 5% em 3 meses OU ingestão alimentar entre 50–75% das necessidades na última semana?',
+            details:['Marque apenas o maior grau aplicável para o Estado Nutricional.']
+          },
+          {
+            id:'nrs_en_2', section:'Parte 2 — Estado Nutricional (Moderado: +2 pts)', pts:2,
+            question:'Perda de peso > 5% em 2 meses OU IMC 18,5–20,5 (+ estado geral comprometido) OU ingestão 25–50% na última semana?',
+            details:['Marque apenas o maior grau aplicável para o Estado Nutricional.']
+          },
+          {
+            id:'nrs_en_3', section:'Parte 2 — Estado Nutricional (Grave: +3 pts)', pts:3,
+            question:'Perda de peso > 5% em 1 mês (> 15% em 3 meses) OU IMC < 18,5 (+ estado geral comprometido) OU ingestão 0–25% na última semana?',
+            details:['Marque apenas o maior grau aplicável para o Estado Nutricional.']
+          },
+          {
+            id:'nrs_gd_1', section:'Parte 2 — Gravidade da Doença (Leve: +1 pt)', pts:1,
+            question:'Fratura de quadril, paciente crônico com complicações agudas (cirrose, DPOC, hemodiálise, diabetes, oncologia)?',
+            details:['Marque apenas o maior grau aplicável para a Gravidade da Doença.']
+          },
+          {
+            id:'nrs_gd_2', section:'Parte 2 — Gravidade da Doença (Moderado: +2 pts)', pts:2,
+            question:'Cirurgia abdominal de grande porte, AVC, pneumonia grave ou malignidade hematológica?',
+            details:['Marque apenas o maior grau aplicável para a Gravidade da Doença.']
+          },
+          {
+            id:'nrs_gd_3', section:'Parte 2 — Gravidade da Doença (Grave: +3 pts)', pts:3,
+            question:'Traumatismo craniano (TCE), transplante de medula óssea (TMO) ou paciente em UTI (APACHE II > 10)?',
+            details:['Marque apenas o maior grau aplicável para a Gravidade da Doença.']
+          },
+          {
+            id:'nrs_age', section:'Parte 2 — Ajuste por Idade', pts:1,
+            question:'O paciente tem idade ≥ 70 anos?',
+            details:['Adiciona 1 ponto ao escore final de risco nutricional.']
+          }
         ],
-        classify: (s) => s >= 3 ? { label:'Risco Nutricional (≥3)', cls:'bg-rose-100 text-rose-800', desc:'Indica necessidade de avaliação nutricional completa e plano terapêutico.' } : { label:'Sem risco atual (<3)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Reavaliar semanalmente durante a internação.' }
+        classify: (s) => s >= 3 ? { label:'Risco Nutricional (≥3)', cls:'bg-rose-100 text-rose-800', desc:'Indica necessidade de avaliação nutricional completa e início do plano terapêutico.' } : { label:'Sem risco atual (<3)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Reavaliar semanalmente durante a internação hospitalar.' }
       },
       must: {
-        title: 'MUST (Adulto Ambulatorial / Hospitalar)',
+        title: 'MUST — Triagem Universal de Desnutrição',
+        subtitle: 'Indicada para adultos em ambulatório, atenção básica e ambiente hospitalar.',
         items: [
-          { id:'must_bmi', text:'IMC < 20,0 kg/m² (+1) ou < 18,5 (+2)', pts:1 },
-          { id:'must_loss', text:'Perda de peso não intencional ≥ 5% em 3–6 meses', pts:1 },
-          { id:'must_acute', text:'Doença aguda e provável ausência de ingestão por > 5 dias', pts:2 }
+          {
+            id:'must_bmi', section:'Etapa 1 — Escore de IMC', pts:1,
+            question:'O paciente apresenta IMC < 20,0 kg/m²?',
+            details:['IMC > 20,0 = 0 ponto • IMC 18,5–20,0 = 1 ponto • IMC < 18,5 = 2 pontos.']
+          },
+          {
+            id:'must_loss', section:'Etapa 2 — Perda de Peso Não Intencional', pts:1,
+            question:'Houve perda de peso não intencional ≥ 5% nos últimos 3 a 6 meses?',
+            details:['< 5% = 0 ponto • 5–10% = 1 ponto • > 10% = 2 pontos.']
+          },
+          {
+            id:'must_acute', section:'Etapa 3 — Efeito de Doença Aguda', pts:2,
+            question:'O paciente está agudamente enfermo e sem ingestão (ou com provável ausência) por > 5 dias?',
+            details:['Aplica-se especialmente a pacientes hospitalizados com doença aguda grave.']
+          }
         ],
         classify: (s) => s >= 2 ? { label:'Alto Risco (≥2)', cls:'bg-rose-100 text-rose-800', desc:'Encaminhar/iniciar intervenção nutricional imediata.' } : (s === 1 ? { label:'Médio Risco (1)', cls:'bg-amber-100 text-amber-800', desc:'Monitorar ingestão alimentar e reavaliar.' } : { label:'Baixo Risco (0)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Cuidado de rotina e acompanhamento periódico.' })
       },
       mnasf: {
-        title: 'MNA-SF (Idoso)',
+        title: 'MNA-SF — Mini Avaliação Nutricional (Triagem)',
+        subtitle: 'Instrumento específico para rastreamento de risco de desnutrição em idosos.',
         items: [
-          { id:'mna_intake', text:'Queda acentuada da ingestão alimentar (últimos 3 meses)', pts:2 },
-          { id:'mna_loss', text:'Perda de peso > 3 kg (últimos 3 meses)', pts:2 },
-          { id:'mna_mob', text:'Restrição de mobilidade (acamado ou cadeirante)', pts:2 },
-          { id:'mna_stress', text:'Estresse psicológico ou doença aguda recente', pts:1 },
-          { id:'mna_neuro', text:'Demência ou depressão grave', pts:2 }
+          {
+            id:'mna_intake', section:'Ingestão Alimentar', pts:2,
+            question:'Nos últimos 3 meses, houve diminuição da ingestão alimentar devido a perda de apetite, problemas digestivos ou dificuldade de mastigação/deglutição?',
+            details:[]
+          },
+          {
+            id:'mna_loss', section:'Perda de Peso', pts:2,
+            question:'Houve perda de peso superior a 3 kg nos últimos 3 meses?',
+            details:[]
+          },
+          {
+            id:'mna_mob', section:'Mobilidade', pts:2,
+            question:'O paciente apresenta restrição de mobilidade (restrito ao leito ou à cadeira de rodas)?',
+            details:[]
+          },
+          {
+            id:'mna_stress', section:'Estresse / Doença Aguda', pts:1,
+            question:'Passou por algum estresse psicológico ou doença aguda nos últimos 3 meses?',
+            details:[]
+          },
+          {
+            id:'mna_neuro', section:'Problemas Neuropsicológicos', pts:2,
+            question:'Apresenta demência ou depressão grave?',
+            details:[]
+          }
         ],
         classify: (s) => s >= 4 ? { label:'Risco / Desnutrição', cls:'bg-rose-100 text-rose-800', desc:'Realizar MNA completa e intervenção precoce.' } : (s >= 2 ? { label:'Risco de Desnutrição', cls:'bg-amber-100 text-amber-800', desc:'Monitorar peso e reforçar aporte proteico-calórico.' } : { label:'Estado Nutricional Normal', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Manter acompanhamento de rotina.' })
       },
       strongkids: {
-        title: 'STRONGkids (Pediatria)',
+        title: 'STRONGkids — Triagem do Risco de Desnutrição',
+        subtitle: 'Preencher na admissão e uma vez por semana (crianças de 1 mês a 18 anos de idade).',
         items: [
-          { id:'sk_eval', text:'Avaliação clínica subjetiva (baixo tecido adiposo/muscular)', pts:1 },
-          { id:'sk_disease', text:'Doença de alto risco ou cirurgia de grande porte', pts:2 },
-          { id:'sk_intake', text:'Perda GI, diarreia, vômito ou baixa aceitação alimentar', pts:1 },
-          { id:'sk_loss', text:'Perda de peso ou não ganho ponderal recente', pts:1 }
+          {
+            id:'sk_disease', section:'Doença de alto risco', pts:2,
+            question:'Existe alguma doença de base que pode causar desnutrição ou cirurgia de grande porte prevista? Assinale sim ou não caso apresente uma das doenças abaixo:',
+            details:[
+              'Anorexia nervosa', 'Doença hepática crônica',
+              'Queimaduras', 'Doença renal crônica',
+              'Displasia broncopulmonar (até os 2 meses)', 'Pancreatite',
+              'Doença celíaca', 'Síndrome do intestino curto',
+              'Fibrose cística', 'Doença muscular',
+              'Prematuridade/dismaturidade (idade corrigida até 6º mês)', 'Doença metabólica',
+              'Doença cardíaca crônica', 'Trauma',
+              'Doença infecciosa (AIDS)', 'Deficiência/retardo mental',
+              'Doença inflamatória intestinal', 'Cirurgia de grande porte prevista',
+              'Câncer', 'Outra (classificada por médico ou nutricionista)'
+            ]
+          },
+          {
+            id:'sk_eval', section:'Avaliação clínica subjetiva', pts:1,
+            question:'O paciente apresenta estado nutricional prejudicado de acordo com a avaliação clínica subjetiva (massa muscular e/ou gordura subcutânea reduzidas e/ou face encovada)?',
+            details:[]
+          },
+          {
+            id:'sk_intake', section:'Ingestão alimentar e perdas', pts:1,
+            question:'Apresenta algum dos itens abaixo?',
+            details:[
+              'Diarreia excessiva (≥ 5 vezes por dia) e/ou vômitos (> 3 vezes por dia) nos últimos dias',
+              'Diminuição da ingestão alimentar nos últimos dias (antes da admissão, excluindo jejum para procedimento)',
+              'Intervenção nutricional pré-existente (ex.: nutrição enteral ou suplementação)',
+              'Incapacidade de ingestão alimentar adequada devido à dor'
+            ]
+          },
+          {
+            id:'sk_loss', section:'Perda ou não ganho de peso', pts:1,
+            question:'Houve perda de peso ou não ganho ponderal (em crianças < 1 ano) durante as últimas semanas/meses?',
+            details:[]
+          }
         ],
         classify: (s) => s >= 4 ? { label:'Alto Risco (4–5)', cls:'bg-rose-100 text-rose-800', desc:'Iniciar plano nutricional imediato e monitorar diariamente.' } : (s >= 1 ? { label:'Risco Moderado (1–3)', cls:'bg-amber-100 text-amber-800', desc:'Avaliar necessidade de intervenção nutricional e reavaliar em 72h.' } : { label:'Baixo Risco (0)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Reavaliar peso e triagem semanalmente.' })
       }
     };
 
     function changeScreeningTool() {
-      if (!state.screening) state.screening = { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' };
+      if (!state.screening) state.screening = { tool:'strongkids', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' };
       state.screening.tool = document.getElementById('tri-tool').value;
       renderScreeningUI();
     }
 
-    function toggleScreeningCheck(id) {
+    function setScreeningAnswer(id, val) {
       if (!state.screening.checks) state.screening.checks = {};
-      state.screening.checks[id] = !state.screening.checks[id];
+      // Impede dupla contagem na mesma categoria da NRS-2002 (Estado Nutricional e Gravidade da Doença)
+      if (val) {
+        const exclusiveGroups = [
+          ['nrs_en_1', 'nrs_en_2', 'nrs_en_3'],
+          ['nrs_gd_1', 'nrs_gd_2', 'nrs_gd_3']
+        ];
+        for (const group of exclusiveGroups) {
+          if (group.includes(id)) {
+            group.forEach(itemId => { if (itemId !== id) state.screening.checks[itemId] = false; });
+          }
+        }
+      }
+      state.screening.checks[id] = val;
       renderScreeningUI();
     }
 
@@ -1908,20 +2083,52 @@
       if (toolSel) toolSel.value = toolKey;
       const def = SCREENING_TOOLS[toolKey] || SCREENING_TOOLS.nrs2002;
       let score = 0;
-      box.innerHTML = def.items.map(it => {
+
+      const sheetHeader = `
+        <div class="rounded-2xl bg-gradient-to-r from-[#0F5C4D]/10 via-sky-50 to-white border border-studio-emerald/20 p-5 mb-4">
+          <div class="font-display text-lg font-extrabold text-studio-emerald tracking-tight">${def.title}</div>
+          <div class="text-xs text-slate-600 mt-1">${def.subtitle || ''}</div>
+        </div>
+      `;
+
+      const itemsHtml = def.items.map(it => {
         const checked = Boolean(state.screening.checks && state.screening.checks[it.id]);
         if (checked) score += it.pts;
-        return `<label class="flex items-start gap-2.5 border ${checked ? 'border-studio-emerald bg-studio-emeraldSoft/40' : 'border-studio-border bg-white'} rounded-xl p-3 text-xs cursor-pointer">
-          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleScreeningCheck('${it.id}')" class="mt-0.5 accent-[#0F5C4D]" />
-          <span class="flex-1 text-slate-800">${it.text}</span>
-          <span class="text-[10px] font-bold text-slate-500">+${it.pts} pt</span>
-        </label>`;
+        const detailsHtml = (it.details && it.details.length)
+          ? `<ul class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px] text-slate-500 list-disc pl-4">
+              ${it.details.map(d => `<li>${d}</li>`).join('')}
+            </ul>`
+          : '';
+        return `
+          <div class="border ${checked ? 'border-studio-emerald/50 bg-studio-emeraldSoft/20' : 'border-studio-border bg-white'} rounded-2xl p-4 sm:p-5 space-y-2 shadow-sm">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold italic text-studio-emerald shrink-0">${it.section || 'Critério'}</span>
+              <div class="h-px flex-1 bg-studio-emerald/20"></div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">+${it.pts} pt${it.pts > 1 ? 's' : ''}</span>
+            </div>
+            <p class="text-xs sm:text-[13px] font-medium text-slate-800 leading-relaxed">${it.question}</p>
+            <div class="flex flex-wrap items-center gap-5 pt-1 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold ${checked ? 'text-studio-emerald' : 'text-slate-600'}">
+                <input type="radio" name="tri_${it.id}" ${checked ? 'checked' : ''} onchange="setScreeningAnswer('${it.id}', true)" class="accent-[#0F5C4D]" />
+                <span>Sim (${it.pts} ${it.pts > 1 ? 'pontos' : 'ponto'})</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium ${!checked ? 'text-slate-700' : 'text-slate-400'}">
+                <input type="radio" name="tri_${it.id}" ${!checked ? 'checked' : ''} onchange="setScreeningAnswer('${it.id}', false)" class="accent-[#0F5C4D]" />
+                <span>Não (0 pontos)</span>
+              </label>
+            </div>
+            ${detailsHtml}
+          </div>
+        `;
       }).join('');
+
+      box.innerHTML = sheetHeader + itemsHtml;
+
       const cls = def.classify(score);
       state.screening.score = score;
       state.screening.label = cls.label;
       state.screening.summary = `${def.title}: ${score} pts — ${cls.label}`;
-      document.getElementById('tri-score-label').textContent = `Pontuação: ${score} pts`;
+      document.getElementById('tri-score-label').textContent = `Pontuação Total: ${score} pts`;
       document.getElementById('tri-score-desc').textContent = cls.desc;
       const badge = document.getElementById('tri-result-badge');
       badge.textContent = cls.label;
@@ -1995,33 +2202,102 @@
       const igD = parseInt(state.patient.neoIgD, 10) || 0;
       const isMale = state.patient.sex === 'M';
 
-      // Cálculo LMS oficial: z = ((X / M)^L - 1) / (L * S)
       const calcLMS = (x, L, M, S) => {
         if (!x || !M || !S) return 0;
         if (Math.abs(L) < 1e-6) return Math.log(x / M) / S;
         return (Math.pow(x / M, L) - 1) / (L * S);
       };
 
-      // Pontos de referência LMS compactos (expansíveis com as tabelas completas OMS / Intergrowth-21st)
-      const igLms = (w) => {
-        const clamped = Math.max(24, Math.min(42, w || 34));
-        const t = (clamped - 24) / 18;
+      const interpLMS = (table, targetKey) => {
+        const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
+        const k = Math.max(keys[0], Math.min(keys[keys.length - 1], targetKey));
+        let k0 = keys[0], k1 = keys[keys.length - 1];
+        for (let i = 0; i < keys.length - 1; i++) {
+          if (k >= keys[i] && k <= keys[i + 1]) { k0 = keys[i]; k1 = keys[i + 1]; break; }
+        }
+        const a = table[k0], b = table[k1];
+        const t = k1 === k0 ? 0 : (k - k0) / (k1 - k0);
         return {
-          weight: { L: 0.25, M: 0.65 + t * (isMale ? 2.75 : 2.65), S: 0.145 },
-          length: { L: 1.0, M: 32.5 + t * (isMale ? 17.5 : 17.0), S: 0.048 },
-          pc:     { L: 1.0, M: 22.8 + t * (isMale ? 11.7 : 11.2), S: 0.042 }
+          L: a.L + (b.L - a.L) * t,
+          M: a.M + (b.M - a.M) * t,
+          S: a.S + (b.S - a.S) * t
         };
       };
 
-      const whoLms = (years) => {
-        const y = Math.max(0, Math.min(10, years));
-        return {
-          weight: { L: 0.15, M: (isMale ? 3.3 : 3.2) + (y <= 1 ? y * 6.3 : 6.3 + (y - 1) * 2.2), S: 0.13 },
-          length: { L: 1.0,  M: (isMale ? 49.9 : 49.1) + (y <= 1 ? y * 25.8 : 25.8 + (y - 1) * 6.2), S: 0.042 },
-          imc:    { L: -0.35, M: (y <= 1 ? 16.5 : 15.8 + (y > 5 ? (y - 5) * 0.2 : 0)), S: 0.095 },
-          pc:     { L: 1.0,  M: (isMale ? 34.5 : 33.9) + Math.min(y, 3) * 3.8 + (y > 3 ? 1.5 : 0), S: 0.032 }
-        };
+      // Intergrowth-21st (24–42 semanas de IG) — valores de referência LMS por sexo
+      const IG_WEIGHT_M = {
+        24:{L:0.25,M:0.66,S:0.165}, 26:{L:0.25,M:0.84,S:0.16}, 28:{L:0.25,M:1.05,S:0.155},
+        30:{L:0.25,M:1.33,S:0.15},  32:{L:0.25,M:1.68,S:0.145}, 34:{L:0.25,M:2.10,S:0.14},
+        36:{L:0.25,M:2.56,S:0.135}, 38:{L:0.25,M:3.03,S:0.13},  40:{L:0.25,M:3.39,S:0.125}, 42:{L:0.25,M:3.67,S:0.125}
       };
+      const IG_WEIGHT_F = {
+        24:{L:0.25,M:0.62,S:0.165}, 26:{L:0.25,M:0.79,S:0.16}, 28:{L:0.25,M:0.99,S:0.155},
+        30:{L:0.25,M:1.26,S:0.15},  32:{L:0.25,M:1.60,S:0.145}, 34:{L:0.25,M:2.01,S:0.14},
+        36:{L:0.25,M:2.47,S:0.135}, 38:{L:0.25,M:2.92,S:0.13},  40:{L:0.25,M:3.26,S:0.125}, 42:{L:0.25,M:3.53,S:0.125}
+      };
+      const IG_LEN_M = {
+        24:{L:1,M:32.3,S:0.052}, 28:{L:1,M:37.2,S:0.05}, 32:{L:1,M:41.9,S:0.048},
+        34:{L:1,M:44.3,S:0.046}, 36:{L:1,M:46.6,S:0.044}, 38:{L:1,M:48.5,S:0.042}, 40:{L:1,M:49.9,S:0.04}, 42:{L:1,M:51.0,S:0.04}
+      };
+      const IG_LEN_F = {
+        24:{L:1,M:31.8,S:0.052}, 28:{L:1,M:36.6,S:0.05}, 32:{L:1,M:41.2,S:0.048},
+        34:{L:1,M:43.6,S:0.046}, 36:{L:1,M:45.9,S:0.044}, 38:{L:1,M:47.8,S:0.042}, 40:{L:1,M:49.1,S:0.04}, 42:{L:1,M:50.2,S:0.04}
+      };
+      const IG_PC_M = {
+        24:{L:1,M:22.4,S:0.045}, 28:{L:1,M:26.0,S:0.043}, 32:{L:1,M:29.4,S:0.041},
+        34:{L:1,M:31.0,S:0.04},  36:{L:1,M:32.5,S:0.039}, 38:{L:1,M:33.7,S:0.038}, 40:{L:1,M:34.5,S:0.037}, 42:{L:1,M:35.2,S:0.037}
+      };
+      const IG_PC_F = {
+        24:{L:1,M:22.0,S:0.045}, 28:{L:1,M:25.5,S:0.043}, 32:{L:1,M:28.9,S:0.041},
+        34:{L:1,M:30.5,S:0.04},  36:{L:1,M:31.9,S:0.039}, 38:{L:1,M:33.1,S:0.038}, 40:{L:1,M:33.9,S:0.037}, 42:{L:1,M:34.6,S:0.037}
+      };
+
+      // OMS 0–5 anos (0–60 meses) — pontos-chave LMS por sexo
+      const WHO_W_M = {
+        0:{L:0.3487,M:3.3464,S:0.14602}, 3:{L:0.1738,M:6.3762,S:0.11727}, 6:{L:0.1395,M:7.934,S:0.10958},
+        12:{L:0.0821,M:9.6479,S:0.10722}, 24:{L:0.0279,M:12.1515,S:0.11011}, 36:{L:-0.0149,M:14.3429,S:0.11277},
+        48:{L:-0.0518,M:16.3489,S:0.11604}, 60:{L:-0.0861,M:18.3366,S:0.12008}
+      };
+      const WHO_W_F = {
+        0:{L:0.3809,M:3.2322,S:0.14171}, 3:{L:0.1489,M:5.8458,S:0.12095}, 6:{L:0.1021,M:7.297,S:0.11665},
+        12:{L:0.0375,M:8.9481,S:0.11641}, 24:{L:-0.0294,M:11.4775,S:0.11907}, 36:{L:-0.0785,M:13.8503,S:0.12169},
+        48:{L:-0.1214,M:16.0697,S:0.12582}, 60:{L:-0.1605,M:18.2193,S:0.13103}
+      };
+      const WHO_H_M = {
+        0:{L:1,M:49.8842,S:0.03795}, 3:{L:1,M:61.4292,S:0.03328}, 6:{L:1,M:67.6236,S:0.03197},
+        12:{L:1,M:75.7488,S:0.03137}, 24:{L:1,M:87.8161,S:0.03479}, 36:{L:1,M:96.0835,S:0.03846},
+        48:{L:1,M:103.3273,S:0.04109}, 60:{L:1,M:109.9638,S:0.04318}
+      };
+      const WHO_H_F = {
+        0:{L:1,M:49.1477,S:0.0379}, 3:{L:1,M:59.8029,S:0.03497}, 6:{L:1,M:65.7311,S:0.03448},
+        12:{L:1,M:74.015,S:0.03477}, 24:{L:1,M:86.4153,S:0.03744}, 36:{L:1,M:95.0515,S:0.04029},
+        48:{L:1,M:102.7312,S:0.04221}, 60:{L:1,M:109.4234,S:0.04386}
+      };
+      const WHO_PC_M = {
+        0:{L:1,M:34.4618,S:0.03686}, 6:{L:1,M:43.3306,S:0.02892}, 12:{L:1,M:46.0661,S:0.02777},
+        24:{L:1,M:48.2738,S:0.02749}, 36:{L:1,M:49.4902,S:0.02774}, 60:{L:1,M:50.7082,S:0.02854}
+      };
+      const WHO_PC_F = {
+        0:{L:1,M:33.8787,S:0.03496}, 6:{L:1,M:42.1999,S:0.03032}, 12:{L:1,M:44.8998,S:0.02944},
+        24:{L:1,M:47.1852,S:0.02925}, 36:{L:1,M:48.5045,S:0.02946}, 60:{L:1,M:49.9469,S:0.03003}
+      };
+
+      const ageMonths = Math.max(0, Math.min(60, ageY * 12));
+      const igWeeks = igW + igD / 7;
+
+      const ref = (isNeo && igW > 0)
+        ? {
+            weight: interpLMS(isMale ? IG_WEIGHT_M : IG_WEIGHT_F, igWeeks),
+            length: interpLMS(isMale ? IG_LEN_M : IG_LEN_F, igWeeks),
+            pc:     interpLMS(isMale ? IG_PC_M : IG_PC_F, igWeeks),
+            imc:    { L: 1, M: 11.5, S: 0.14 }
+          }
+        : {
+            weight: interpLMS(isMale ? WHO_W_M : WHO_W_F, ageMonths),
+            length: interpLMS(isMale ? WHO_H_M : WHO_H_F, ageMonths),
+            pc:     interpLMS(isMale ? WHO_PC_M : WHO_PC_F, ageMonths),
+            imc:    { L: -0.35, M: (ageMonths <= 12 ? 16.6 : 15.6), S: 0.092 }
+          };
 
       const classifyZ = (z) => {
         if (z < -3) return { label: 'Muito baixo (<-3 DP)', cls: 'bg-rose-100 text-rose-800' };
@@ -2031,8 +2307,7 @@
         return { label: 'Elevado (>+2 DP)', cls: 'bg-rose-100 text-rose-800' };
       };
 
-      const ref = (isNeo && igW > 0) ? igLms(igW + igD / 7) : whoLms(ageY);
-      const refLabel = isNeo && igW > 0 ? `Intergrowth-21st LMS (IG ${igW}s${igD}d)` : 'OMS LMS';
+      const refLabel = isNeo && igW > 0 ? `Intergrowth-21st LMS (IG ${igW}s${igD}d)` : 'OMS LMS (0–60 meses)';
       const items = [];
 
       if (w > 0) {
@@ -2348,11 +2623,17 @@
 
     /* ==================== SUPABASE AUTH & CLOUD SYNC ==================== */
     const SB_CONF_KEY = 'nexo_nutri_sb_conf';
+    const DEFAULT_SB_URL = 'https://abqryygenygomjtmflyj.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_49iimcXTuufueqasWJ5QgQ_hu3sifFv';
+    const ADMIN_EMAILS = ['nemoel.araujo@gmail.com']; // Adicione seu e-mail exato aqui para ativar o painel Admin
     let sbClient = null;
     let sbUser = null;
 
     function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
-    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function closeAuthModal() {
+      if (!sbUser) return showToast('Faça login ou crie sua conta para acessar o Nexo Nutri.');
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
 
     function updateCloudUI() {
       const dot = document.getElementById('cloud-status-dot');
@@ -2360,17 +2641,36 @@
       const loginBox = document.getElementById('auth-login-box');
       const loggedBox = document.getElementById('auth-logged-box');
       const emailEl = document.getElementById('auth-user-email');
+      const closeBtn = document.getElementById('auth-close-btn');
+      const adminBadge = document.getElementById('auth-admin-badge');
+      const adminPanel = document.getElementById('auth-admin-panel');
+      const metricsEl = document.getElementById('admin-metrics-text');
+
       if (sbUser) {
         if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
         if (label) label.textContent = 'Nuvem Conectada';
         if (loginBox) loginBox.classList.add('hidden');
         if (loggedBox) loggedBox.classList.remove('hidden');
+        if (closeBtn) closeBtn.classList.remove('hidden');
         if (emailEl) emailEl.textContent = sbUser.email || 'Prescritor';
+
+        const isAdmin = ADMIN_EMAILS.includes((sbUser.email || '').toLowerCase());
+        if (adminBadge) adminBadge.classList.toggle('hidden', !isAdmin);
+        if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
+        if (isAdmin && metricsEl) {
+          const patCount = (state.patientsList || []).length;
+          const foodCount = (state.foods || []).length;
+          const formCount = (state.formulas || []).length;
+          metricsEl.textContent = `Pacientes locais: ${patCount} • Alimentos: ${foodCount} • Fórmulas: ${formCount}`;
+        }
       } else {
         if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-300';
         if (label) label.textContent = sbClient ? 'Entrar na Nuvem' : 'Conta & Nuvem (Offline)';
         if (loginBox) loginBox.classList.remove('hidden');
         if (loggedBox) loggedBox.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+        if (adminBadge) adminBadge.classList.add('hidden');
+        if (adminPanel) adminPanel.classList.add('hidden');
       }
     }
 
@@ -2386,16 +2686,24 @@
     async function initSupabaseClient() {
       try {
         const raw = localStorage.getItem(SB_CONF_KEY);
-        if (!raw || !window.supabase) { updateCloudUI(); return; }
-        const { url, key } = JSON.parse(raw);
+        const saved = raw ? JSON.parse(raw) : {};
+        const url = saved.url || DEFAULT_SB_URL;
+        const key = saved.key || DEFAULT_SB_KEY;
+
         const urlEl = document.getElementById('sb-url');
         const keyEl = document.getElementById('sb-key');
         if (urlEl) urlEl.value = url || '';
         if (keyEl) keyEl.value = key || '';
+
+        if (!window.supabase || !url || !key) {
+          updateCloudUI();
+          return;
+        }
         sbClient = window.supabase.createClient(url, key);
         const { data } = await sbClient.auth.getUser();
         sbUser = data?.user || null;
         updateCloudUI();
+        if (!sbUser) openAuthModal();
       } catch (e) {
         console.warn('Supabase init error', e);
         updateCloudUI();
@@ -2421,6 +2729,7 @@
       if (error) return showToast('Erro ao entrar: ' + error.message);
       sbUser = data?.user || null;
       updateCloudUI();
+      closeAuthModal();
       showToast('Login realizado com sucesso!');
       await cloudPullState();
     }
@@ -2429,6 +2738,7 @@
       if (sbClient) await sbClient.auth.signOut();
       sbUser = null;
       updateCloudUI();
+      openAuthModal();
       showToast('Você saiu da conta.');
     }
 
