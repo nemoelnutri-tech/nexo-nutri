@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexo Nutri — Warm Clinical Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              bg: '#F6F7F5',
+              card: '#FFFFFF',
+              border: '#E5E7E4',
+              emerald: '#0F5C4D',
+              emeraldDark: '#0B463A',
+              emeraldSoft: '#EBF4F1',
+              terra: '#C97B4B',
+              terraSoft: '#FBF1EA'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #F6F7F5; color: #1E293B; font-family: 'Inter', system-ui, sans-serif; }
+    .card-studio { background: #FFFFFF; border: 1px solid #E5E7E4; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .input-studio { width: 100%; border: 1px solid #DCE0DA; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.875rem; background: #FFFFFF; color: #1E293B; transition: border-color .15s, box-shadow .15s; outline: none; }
+    .input-studio:focus { border-color: #0F5C4D; box-shadow: 0 0 0 3px rgba(15, 92, 77, 0.12); }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.8rem; font-weight: 500; color: #475569; transition: all .15s; text-align: left; }
+    .nav-item:hover { background: #F1F3F0; color: #0F172A; }
+    .nav-item.active { background: #EBF4F1; color: #0F5C4D; font-weight: 600; }
+    .panel-fade { animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Print Themes */
+    .pdf-theme-emerald .pdf-header-bar { border-bottom: 2px solid #0F5C4D; }
+    .pdf-theme-emerald .pdf-section-title { color: #0F5C4D; border-bottom: 1px solid #CFE3DC; }
+    .pdf-theme-emerald .pdf-soft-box { background: #EBF4F1; border: 1px solid #CFE3DC; }
+    .pdf-theme-mono .pdf-header-bar { border-bottom: 2px solid #0F172A; }
+    .pdf-theme-mono .pdf-section-title { color: #0F172A; border-bottom: 1px solid #CBD5E1; }
+    .pdf-theme-mono .pdf-soft-box { background: #F8FAFC; border: 1px solid #CBD5E1; }
+    .pdf-theme-terra .pdf-header-bar { border-bottom: 2px solid #C97B4B; }
+    .pdf-theme-terra .pdf-section-title { color: #9A552C; border-bottom: 1px solid #EED5C4; }
+    .pdf-theme-terra .pdf-soft-box { background: #FBF1EA; border: 1px solid #EED5C4; }
+
+    .pdf-density-compact { font-size: 11px; line-height: 1.35; }
+    .pdf-density-comfortable { font-size: 12.5px; line-height: 1.5; }
+    .pdf-density-spacious { font-size: 14px; line-height: 1.65; }
+
+    @media print {
+      body { background: #FFFFFF !important; }
+      .no-print { display: none !important; }
+      #print-sheet { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      .page-break-inside-avoid { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden no-print"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-studio-border flex flex-col transition-transform -translate-x-full lg:translate-x-0">
+    <div class="px-5 py-4 border-b border-studio-border flex items-center justify-between bg-white">
+      <div class="flex items-center gap-2.5">
+        <div class="w-1 h-7 rounded-full bg-gradient-to-b from-studio-emerald to-studio-terra"></div>
+        <div>
+          <div class="font-display font-extrabold text-slate-900 text-base leading-none tracking-tight">Nexo <span class="text-studio-emerald font-bold">Nutri</span></div>
+          <div class="text-[9.5px] font-medium uppercase tracking-[0.18em] text-slate-400 mt-1">Clinical Studio</div>
+        </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+    </div>
+
+    <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto" aria-label="Menu principal">
+      <button data-tab="pacientes" onclick="switchTab('pacientes')" class="nav-item">
+        <span>👥</span><span>1. Meus Pacientes</span>
+      </button>
+      <div class="pt-2 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Fluxo da Consulta</div>
+      <button data-tab="paciente" onclick="switchTab('paciente')" class="nav-item active">
+        <span>👤</span><span>2. Paciente & Metas</span>
+      </button>
+      <button data-tab="anamnese" onclick="switchTab('anamnese')" class="nav-item">
+        <span>📋</span><span>3. Anamnese Dinâmica</span>
+      </button>
+      <button data-tab="triagem" onclick="switchTab('triagem')" class="nav-item">
+        <span>🩺</span><span>4. Triagem Nutricional</span>
+      </button>
+      <button data-tab="antropometria" onclick="switchTab('antropometria')" class="nav-item">
+        <span>📏</span><span>5. Antropometria</span>
+      </button>
+      <button data-tab="exames" onclick="switchTab('exames')" class="nav-item">
+        <span>🧪</span><span>6. Exames Laboratoriais</span>
+      </button>
+      <div class="pt-2 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Prescrição & Saída</div>
+      <button data-tab="oral" onclick="switchTab('oral')" class="nav-item">
+        <span>🍽️</span><span>7. Dieta Oral (TACO/TBCA)</span>
+      </button>
+      <button data-tab="hospitalar" onclick="switchTab('hospitalar')" class="nav-item">
+        <span>🏥</span><span>8. Dietas Hospitalares VO</span>
+      </button>
+      <button data-tab="enteral" onclick="switchTab('enteral')" class="nav-item">
+        <span>🧪</span><span>9. Sonda & Lactário</span>
+      </button>
+      <button data-tab="print" onclick="switchTab('print')" class="nav-item">
+        <span>🖨️</span><span>10. Estúdio de Impressão</span>
+      </button>
+    </nav>
+    <div class="p-4 border-t border-studio-border bg-studio-bg/60 space-y-2.5">
+      <div>
+        <div id="sidebar-pro-name" class="text-xs font-bold text-slate-900 truncate">Nemoel Araujo</div>
+        <div id="sidebar-pro-crn" class="text-[11px] text-studio-emerald font-semibold">CRN3 72196</div>
+      </div>
+      <div class="flex gap-1.5">
+        <button onclick="exportBackupJSON()" class="flex-1 text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-border bg-white text-slate-700 hover:bg-slate-50 transition">Exportar Backup</button>
+        <label class="flex-1 text-center text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-border bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          Importar
+          <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+      </div>
+      <button onclick="openAuthModal()" class="w-full text-[10px] font-bold py-1.5 px-2 rounded-lg bg-studio-emerald text-white hover:bg-studio-emeraldDark transition flex items-center justify-center gap-1.5">
+        <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+        <span id="cloud-status-label">Conta & Nuvem (Offline)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Compact Summary Bar -->
+    <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-studio-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg border border-studio-border text-slate-600">☰</button>
+        <select id="profile-select" class="input-studio text-xs font-semibold py-1.5 w-auto" onchange="saveAndRecalc(); updateConditionalBlocks();">
+          <option value="adulto">Adulto / Idoso</option>
+          <option value="gestante">Gestante</option>
+          <option value="pediatria">Pediatria</option>
+          <option value="neonatologia">Neonatologia / Prematuro</option>
+          <option value="critico">Crítico / Hospitalar</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 text-xs">
+        <div class="min-w-[115px]">
+          <div class="flex justify-between font-semibold text-slate-600"><span>Calorias</span><span id="sum-kcal">0 / 0</span></div>
+          <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1"><div id="bar-kcal" class="h-full bg-studio-emerald transition-all" style="width:0%"></div></div>
+        </div>
+        <div class="min-w-[115px]">
+          <div class="flex justify-between font-semibold text-slate-600"><span>Proteína</span><span id="sum-ptn">0 / 0g</span></div>
+          <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1"><div id="bar-ptn" class="h-full bg-studio-terra transition-all" style="width:0%"></div></div>
+        </div>
+        <div class="min-w-[115px]">
+          <div class="flex justify-between font-semibold text-slate-600"><span>Água Total</span><span id="sum-water">0 / 0mL</span></div>
+          <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1"><div id="bar-water" class="h-full bg-sky-600 transition-all" style="width:0%"></div></div>
+        </div>
+        <span id="sum-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Sem prescrição</span>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-6xl w-full mx-auto">
+
+      <!-- TAB: MEUS PACIENTES -->
+      <section id="tab-pacientes" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Meus Pacientes & Prontuário</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Gerencie atendimentos salvos localmente, alterne o paciente ativo ou clone a evolução anterior.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="cloneActivePatient()" class="text-xs font-semibold bg-white border border-studio-border text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-xl transition">Clonar Atendimento Atual</button>
+            <button onclick="createNewPatient()" class="text-xs font-semibold bg-studio-emerald hover:bg-studio-emeraldDark text-white px-4 py-2 rounded-xl transition">+ Novo Paciente / Atendimento</button>
+          </div>
+        </div>
+
+        <div id="active-patient-banner" class="card-studio p-5 bg-gradient-to-r from-studio-emeraldSoft/70 via-white to-white border-studio-emerald/25 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-studio-emerald">Paciente Ativo</span>
+              <h3 id="ap-name" class="font-display text-lg font-bold text-slate-900 leading-tight">—</h3>
+            </div>
+            <span id="ap-profile-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-studio-emerald/20 text-studio-emerald">Adulto / Idoso</span>
+          </div>
+          <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
+            <span><strong>Via atual:</strong> <span id="ap-route">—</span></span>
+            <span><strong>Alergias/Intolerâncias:</strong> <span id="ap-allergies" class="text-studio-terra font-medium">Nenhuma registrada</span></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="pat-search" type="text" placeholder="Buscar por nome ou leito..." class="input-studio sm:col-span-2 text-xs" oninput="renderPatientsDashboard()" />
+              <select id="pat-filter" class="input-studio text-xs" onchange="renderPatientsDashboard()">
+                <option value="">Todos os perfis</option>
+                <option value="adulto">Adulto / Idoso</option>
+                <option value="gestante">Gestante</option>
+                <option value="pediatria">Pediatria</option>
+                <option value="neonatologia">Neonatologia / Prematuro</option>
+                <option value="critico">Crítico / Hospitalar</option>
+              </select>
+            </div>
+            <div id="pat-list-container" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="card-studio p-5 lg:col-span-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-studio-border pb-3">
+              <h3 class="font-display text-sm font-bold text-slate-900">Linha do Tempo de Evoluções</h3>
+              <button onclick="saveEvolutionSnapshot()" class="text-[11px] font-semibold text-studio-emerald hover:underline">+ Registrar Agora</button>
+            </div>
+            <div id="pat-timeline-container" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PACIENTE & METAS -->
+      <section id="tab-paciente" class="tab-panel panel-fade space-y-5">
+        <div>
+          <h2 class="font-display text-xl font-bold text-slate-900">Paciente & Metas Nutricionais</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Identificação, dados clínicos e cálculo automático das metas diárias.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 sm:p-6 lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Paciente</label>
+                <input id="p-name" type="text" placeholder="Ex.: Maria Clara Silva" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sexo Biológico</label>
+                <select id="p-sex" class="input-studio" onchange="saveAndRecalc()">
+                  <option value="F">Feminino</option>
+                  <option value="M">Masculino</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Data de Nascimento</label>
+                <input id="p-dob" type="date" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Idade (anos)</label>
+                <input id="p-age" type="number" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Leito / Sala / Registro</label>
+                <input id="p-bed" type="text" placeholder="Ex.: Leito 12A" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Atual (kg)</label>
+                <input id="p-weight" type="number" step="0.1" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Ideal/Ajustado (kg)</label>
+                <input id="p-weight-adj" type="number" step="0.1" placeholder="Opcional" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Altura / Comprimento (cm)</label>
+                <input id="p-height" type="number" step="0.5" class="input-studio" oninput="saveAndRecalc()" />
+              </div>
+              <div class="bg-studio-emeraldSoft border border-studio-emerald/20 rounded-xl p-2.5 flex flex-col justify-center">
+                <span class="text-[10px] font-bold uppercase text-studio-emerald">IMC Estimado</span>
+                <span id="p-imc-out" class="text-sm font-bold text-slate-900">—</span>
+              </div>
+            </div>
+
+            <!-- Neonatologia -->
+            <div id="block-neo" class="hidden pt-4 border-t border-studio-border grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">IG (sem)</label><input id="neo-ig-w" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">IG (dias)</label><input id="neo-ig-d" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso Nascer (g)</label><input id="neo-pn" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">PC (cm)</label><input id="neo-pc" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+            </div>
+
+            <!-- Gestante -->
+            <div id="block-gestante" class="hidden pt-4 border-t border-studio-border grid grid-cols-3 gap-3">
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso Pré-Gest. (kg)</label><input id="ges-weight-pre" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Semana Gest.</label><input id="ges-week" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Adicional (kcal)</label><input id="ges-extra" type="number" step="10" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Diagnóstico / Observações Clínicas</label>
+              <textarea id="p-notes" rows="2" placeholder="Diagnóstico principal, comorbidades, restrições..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+          </div>
+
+          <div class="card-studio p-5 sm:p-6 lg:col-span-5 space-y-4">
+            <h3 class="font-display text-sm font-bold text-slate-900 border-b border-studio-border pb-2.5">Cálculo de Metas Diárias</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Método Energético</label>
+                <select id="calc-formula" class="input-studio text-xs" onchange="saveAndRecalc()">
+                  <option value="pocket">Regra de bolso (kcal/kg)</option>
+                  <option value="mifflin">Mifflin-St Jeor</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fator Atividade</label>
+                <input id="calc-fa" type="number" step="0.05" value="1.2" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meta kcal/kg</label>
+                <input id="goal-kcal-kg" type="number" step="1" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meta PTN (g/kg)</label>
+                <input id="goal-ptn-kg" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meta Hídrica (mL/kg/dia)</label>
+                <input id="goal-water-kg" type="number" step="1" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+            </div>
+
+            <div class="bg-studio-bg border border-studio-border rounded-xl p-4 space-y-2 text-xs">
+              <div class="flex justify-between"><span>Meta Energética:</span><strong id="out-goal-kcal" class="text-studio-emerald">0 kcal/dia</strong></div>
+              <div class="flex justify-between"><span>Meta Proteica:</span><strong id="out-goal-ptn" class="text-studio-terra">0 g/dia</strong></div>
+              <div class="flex justify-between"><span>Meta Hídrica:</span><strong id="out-goal-water" class="text-sky-700">0 mL/dia</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ANAMNESE DINÂMICA -->
+      <section id="tab-anamnese" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Anamnese Dinâmica</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Campos adaptados automaticamente ao perfil clínico ativo (<strong id="anam-profile-label" class="text-studio-emerald">Adulto / Idoso</strong>).</p>
+          </div>
+          <button onclick="saveEvolutionSnapshot('Anamnese salva')" class="text-xs font-semibold bg-studio-emerald hover:bg-studio-emeraldDark text-white px-4 py-2 rounded-xl transition">Salvar Evolução na Linha do Tempo</button>
+        </div>
+
+        <div class="card-studio p-5 sm:p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Alergias / Intolerâncias Alimentares</label>
+              <input id="anam-allergies" type="text" placeholder="Ex.: APLV, lactose, glúten..." class="input-studio" oninput="saveAndRecalc()" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Via Alimentar Atual</label>
+              <select id="anam-route" class="input-studio" onchange="saveAndRecalc()">
+                <option value="Via Oral (VO)">Via Oral (VO)</option>
+                <option value="VO + Suplemento">VO + Suplemento</option>
+                <option value="Mista (VO + Sonda)">Mista (VO + Sonda)</option>
+                <option value="Enteral Exclusiva (Sonda)">Enteral Exclusiva (Sonda)</option>
+                <option value="Dieta Zero">Dieta Zero</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="anam-block-adulto" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-studio-border">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Queixa Principal / Objetivo do Acompanhamento</label>
+              <textarea id="anam-complaint" rows="2" placeholder="Motivo da consulta, expectativas, dificuldades atuais..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Histórico Patológico Pessoal (Doenças Prévias)</label>
+              <textarea id="anam-hpp" rows="2" placeholder="Ex.: HAS, DM2, dislipidemia, hipotireoidismo, cirurgias..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Histórico Familiar</label>
+              <textarea id="anam-hf" rows="2" placeholder="Ex.: DM, HAS, DCV, câncer, obesidade..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Medicamentos em Uso</label>
+              <textarea id="anam-meds" rows="2" placeholder="Nome, dose e horário (para checar interações droga-nutriente)..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Suplementos / Fitoterápicos em Uso</label>
+              <textarea id="anam-supps" rows="2" placeholder="Ex.: Vitamina D, ferro, whey, creatina, ômega-3..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+
+            <div class="sm:col-span-2 pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Estilo de Vida & Sintomas</div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Sono (horas / qualidade)</label><input id="anam-sleep" type="text" placeholder="Ex.: 6h/noite, despertares frequentes" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Ingestão Hídrica Diária</label><input id="anam-water" type="text" placeholder="Ex.: ~1,5 L/dia" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Hábito Intestinal (Escala de Bristol)</label>
+              <select id="anam-bristol" class="input-studio" onchange="saveAndRecalc()">
+                <option value="">Não informado</option>
+                <option value="Tipo 1–2 (Constipado)">Tipo 1–2 (Constipado)</option>
+                <option value="Tipo 3–4 (Normal)">Tipo 3–4 (Normal)</option>
+                <option value="Tipo 5–7 (Amolecido / Diarreia)">Tipo 5–7 (Amolecido / Diarreia)</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Frequência Intestinal</label><input id="anam-bowel-freq" type="text" placeholder="Ex.: 1x/dia, 1x a cada 3 dias" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Atividade Física (tipo / frequência)</label><input id="anam-activity" type="text" placeholder="Ex.: Musculação 4x/sem, caminhada 30min" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Etilismo / Tabagismo</label><input id="anam-habits" type="text" placeholder="Ex.: Nega / social aos finais de semana" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Sintomas Gastrointestinais / Clínicos</label>
+              <input id="anam-symptoms" type="text" placeholder="Ex.: Azia, refluxo, estufamento, náuseas, fadiga, queda de cabelo..." class="input-studio" oninput="saveAndRecalc()" />
+            </div>
+
+            <div class="sm:col-span-2 pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Rotina & Preferências Alimentares</div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Aversões Alimentares</label><input id="anam-aversions" type="text" placeholder="Alimentos que não come ou não gosta" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Preferências Alimentares</label><input id="anam-preferences" type="text" placeholder="Alimentos que faz questão de manter" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Quem prepara / Onde realiza as refeições</label><input id="anam-prep" type="text" placeholder="Ex.: Próprio paciente / marmita no trabalho" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Mastigação / Deglutição</label><input id="anam-chewing" type="text" placeholder="Ex.: Normal / prótese / disfagia a líquidos" class="input-studio" oninput="saveAndRecalc()" /></div>
+
+            <div class="sm:col-span-2 pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Recordatório Alimentar Habitual / 24h</div>
+            <div class="sm:col-span-2">
+              <textarea id="anam-r24h" rows="4" placeholder="Café da manhã: ...&#10;Almoço: ...&#10;Lanche da tarde: ...&#10;Jantar / Ceia: ..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+            </div>
+          </div>
+
+          <div id="anam-block-gestante" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-studio-border">
+            <div class="sm:col-span-2 text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Pré-natal & Trimestre</div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">DUM</label><input id="anam-dum" type="date" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">DPP</label><input id="anam-dpp" type="date" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Trimestre Gestacional</label>
+              <select id="anam-ges-trim" class="input-studio" onchange="saveAndRecalc()">
+                <option value="">Não informado</option>
+                <option value="1º Trimestre">1º Trimestre (até 13 sem)</option>
+                <option value="2º Trimestre">2º Trimestre (14–27 sem)</option>
+                <option value="3º Trimestre">3º Trimestre (28+ sem)</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Gestações / Paridade (G/P/A)</label><input id="anam-ges-gpa" type="text" placeholder="Ex.: G2 P1 A0" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Ganho Ponderal Atual / Esperado</label><input id="anam-ges-gain" type="text" placeholder="Ex.: +6,2 kg (adequado p/ IMC pré-gest.)" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Exames do Pré-natal (resumo)</label><input id="anam-ges-exams" type="text" placeholder="Ex.: TOTG 75g, Hb/Ht, ferritina, TSH, vit D..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Intercorrências Gestacionais / Suplementação</label><textarea id="anam-ges-info" rows="2" placeholder="Ex.: náuseas, pirose, constipação, DMG, pré-eclâmpsia, ácido fólico, ferro, cálcio..." class="input-studio" oninput="saveAndRecalc()"></textarea></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Observações Clínicas / Rotina Alimentar</label><textarea id="anam-ges-notes" rows="2" placeholder="Aversões, desejos, fracionamento, atividade física..." class="input-studio" oninput="saveAndRecalc()"></textarea></div>
+          </div>
+
+          <div id="anam-block-ped" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-studio-border">
+            <div class="sm:col-span-2 text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Nascimento, Crescimento & Lactário</div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Dados do Parto / Nascimento</label><input id="anam-delivery" type="text" placeholder="Ex.: Cesárea, termo/prematuro, PN, IG..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Aleitamento / Fórmula Infantil</label><input id="anam-feeding" type="text" placeholder="Ex.: LME, fórmula infantil, volume/frequência..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Marcos Alimentares / Introdução Alimentar</label><input id="anam-ped-milestones" type="text" placeholder="Ex.: texturas, BLW/papinhas, aceitação..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Curva de Crescimento (OMS / Intergrowth)</label><input id="anam-ped-curve" type="text" placeholder="Ex.: P/I z-score -0,5 • E/I • PC/I" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Fortificação de Leite Humano (LH) / Aditivos</label><input id="anam-ped-fort" type="text" placeholder="Ex.: FM 85 1g/25mL, TCM, módulo proteico..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Diurese / Evacuações</label><input id="anam-diuresis" type="text" placeholder="Ex.: fraldas/dia, aspecto, cólicas..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Observações Pediátricas / Neonatais</label><textarea id="anam-ped-notes" rows="2" placeholder="Sucção/deglutição, refluxo, alergias (APLV), suplementação..." class="input-studio" oninput="saveAndRecalc()"></textarea></div>
+          </div>
+
+          <div id="anam-block-critico" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-studio-border">
+            <div class="sm:col-span-2 text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Avaliação Hospitalar / Terapia Intensiva</div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Motivo da Internação / Diagnóstico</label><input id="anam-admission" type="text" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Tempo de Jejum</label><input id="anam-fasting" type="text" placeholder="Ex.: 48h" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Triagem Nutricional (NRS-2002 / NUTRIC / MUST)</label><input id="anam-screening" type="text" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Balanço Hídrico (24h)</label><input id="anam-crit-bh" type="text" placeholder="Ex.: +450 mL (diurese, drenos, perdas)" class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Drogas Vasoativas / Sedação</label><input id="anam-crit-dva" type="text" placeholder="Ex.: Noradrenalina mcg/kg/min, Propofol..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Suporte Ventilatório / Meta Calórica</label><input id="anam-crit-vm" type="text" placeholder="Ex.: VM, cateter O2, ar ambiente..." class="input-studio" oninput="saveAndRecalc()" /></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Tolerância GI / Resíduo Gástrico / Evacuação</label><textarea id="anam-gi" rows="2" placeholder="Vômito, diarreia, distensão abdominal, resíduo gástrico, constipação..." class="input-studio" oninput="saveAndRecalc()"></textarea></div>
+          </div>
+
+          <div class="pt-4 border-t border-studio-border">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Conduta / Plano Terapêutico</label>
+            <textarea id="anam-conduct" rows="2" placeholder="Resumo da conduta nutricional..." class="input-studio" oninput="saveAndRecalc()"></textarea>
+          </div>
+
+          <div class="pt-4 border-t border-studio-border space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Resumo Automático Integrado (Triagem + Antropometria)</div>
+              <button onclick="switchTab('antropometria')" class="text-[11px] font-semibold text-studio-emerald hover:underline">Editar Antropometria →</button>
+            </div>
+            <div id="anam-auto-summary" class="text-xs text-slate-700 bg-studio-emeraldSoft/50 border border-studio-emerald/20 rounded-xl p-3 leading-relaxed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TRIAGEM NUTRICIONAL -->
+      <section id="tab-triagem" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Triagem Nutricional</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Escolha o instrumento adequado ao perfil do paciente. O resultado é enviado automaticamente para a Anamnese e o Prontuário.</p>
+          </div>
+          <span id="tri-result-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">Sem triagem aplicada</span>
+        </div>
+
+        <div class="card-studio p-5 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Instrumento de Triagem</label>
+              <select id="tri-tool" class="input-studio text-xs font-semibold" onchange="changeScreeningTool()">
+                <option value="nrs2002">NRS-2002 (Adulto Hospitalar)</option>
+                <option value="must">MUST (Adulto Ambulatorial / Hospitalar)</option>
+                <option value="mnasf">MNA-SF (Idoso)</option>
+                <option value="strongkids">STRONGkids (Pediatria)</option>
+              </select>
+            </div>
+            <button onclick="saveScreeningToAnamnesis()" class="text-xs font-semibold bg-studio-emerald hover:bg-studio-emeraldDark text-white px-4 py-2 rounded-xl transition">Sincronizar com Anamnese</button>
+          </div>
+
+          <div id="tri-questions-box" class="space-y-2.5 pt-2 border-t border-studio-border"></div>
+
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-bold text-slate-800" id="tri-score-label">Pontuação: 0</div>
+              <div class="text-slate-500" id="tri-score-desc">Marque os critérios aplicáveis acima.</div>
+            </div>
+            <button onclick="switchTab('antropometria')" class="text-xs font-semibold text-studio-emerald hover:underline">Próximo passo: Antropometria →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ANTROPOMETRIA -->
+      <section id="tab-antropometria" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Avaliação Antropométrica</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Perda de peso involuntária, circunferências (RCQ automático), pregas cutâneas, bioimpedância e curva de evolução.</p>
+          </div>
+          <button onclick="recordWeightMeasurement()" class="text-xs font-semibold bg-studio-emerald hover:bg-studio-emeraldDark text-white px-4 py-2 rounded-xl transition">+ Registrar Peso na Curva</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 sm:p-6 lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso Usual (kg)</label><input id="ant-weight-usual" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Período</label>
+                <select id="ant-loss-period" class="input-studio text-xs" onchange="saveAndRecalc()">
+                  <option value="1m">1 mês</option>
+                  <option value="3m">3 meses</option>
+                  <option value="6m">6 meses</option>
+                </select>
+              </div>
+              <div class="bg-studio-bg border border-studio-border rounded-xl p-2 flex flex-col justify-center">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold uppercase text-slate-500">Perda</span>
+                  <span id="ant-loss-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Sem perda</span>
+                </div>
+                <span id="ant-loss-out" class="text-xs font-bold text-slate-900 mt-0.5">—</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Circunferências (cm)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Cintura</label><input id="ant-waist" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Quadril</label><input id="ant-hip" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div class="bg-studio-emeraldSoft border border-studio-emerald/20 rounded-xl p-2 flex flex-col justify-center"><span class="text-[9px] font-bold uppercase text-studio-emerald">RCQ</span><span id="ant-rcq" class="text-xs font-bold text-slate-900">—</span></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Braço (CB)</label><input id="ant-arm" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Panturrilha (CP)</label><input id="ant-calf" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+            </div>
+
+            <div class="pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Pregas Cutâneas (mm)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Tricipital (DCT)</label><input id="ant-dct" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Bicipital (DCB)</label><input id="ant-dcb" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Subescapular</label><input id="ant-dcse" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Suprailíaca</label><input id="ant-dcsi" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+            </div>
+
+            <div class="pt-3 border-t border-studio-border text-[11px] font-bold uppercase tracking-wider text-slate-500">Bioimpedância & Pediatria (Opcional)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">% Gordura</label><input id="ant-fat" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Massa Magra (kg)</label><input id="ant-lean" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Ângulo de Fase (°)</label><input id="ant-phase" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Ganho Ped. (g/dia)</label><input id="ant-ped-gain" type="number" step="0.1" class="input-studio text-xs" oninput="saveAndRecalc()" /></div>
+            </div>
+
+            <!-- Curvas de Crescimento (Pediatria / Neonatologia) -->
+            <div id="ant-growth-card" class="hidden pt-4 border-t border-studio-border space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-studio-emerald">Curvas de Crescimento & Interpretação</div>
+                  <div id="ant-growth-subtitle" class="text-[10px] text-slate-500">Referência OMS (triagem) / Intergrowth-21st (prematuros)</div>
+                </div>
+                <button onclick="sendGrowthToAnamnesis()" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-studio-emerald text-white hover:bg-studio-emeraldDark transition">Enviar para Anamnese & PDF</button>
+              </div>
+              <div id="ant-growth-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+              <div class="text-[10px] text-slate-400 italic">Valores de referência aproximados para validação do protótipo; confirmar em tabelas oficiais LMS OMS / Intergrowth-21st.</div>
+            </div>
+          </div>
+
+          <div class="card-studio p-5 sm:p-6 lg:col-span-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-studio-border pb-2.5">
+              <h3 class="font-display text-sm font-bold text-slate-900">Evolução de Peso</h3>
+              <span class="text-[11px] text-slate-400">Histórico registrado</span>
+            </div>
+            <div id="ant-chart-container" class="h-44 flex items-center justify-center bg-studio-bg border border-studio-border rounded-xl p-2"></div>
+            <div id="ant-history-list" class="divide-y divide-slate-100 text-xs max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: EXAMES LABORATORIAIS -->
+      <section id="tab-exames" class="tab-panel hidden panel-fade space-y-5">
+        <div>
+          <h2 class="font-display text-xl font-bold text-slate-900">Exames Laboratoriais</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Pacotes prontos para solicitação e registro de resultados com destaque automático.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 lg:col-span-6 space-y-3.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Pacotes Rápidos</div>
+            <div id="exam-packages-bar" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex gap-2">
+              <input id="exam-custom-input" type="text" placeholder="Adicionar exame avulso..." class="input-studio text-xs" />
+              <button onclick="addCustomExam()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-studio-emerald text-white shrink-0">+ Add</button>
+            </div>
+            <div id="exam-selected-list" class="flex flex-wrap gap-1.5 min-h-[40px]"></div>
+            <textarea id="exam-justification" rows="2" placeholder="Justificativa clínica para o pedido..." class="input-studio text-xs" oninput="saveAndRecalc()"></textarea>
+          </div>
+          <div class="card-studio p-5 lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-studio-border pb-2.5">
+              <h3 class="font-display text-sm font-bold text-slate-900">Resultados de Retorno</h3>
+              <span class="text-[11px] text-slate-400">Destaque fora da referência</span>
+            </div>
+            <div id="exam-results-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DIETA ORAL (TACO/TBCA) -->
+      <section id="tab-oral" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Dieta Oral (TACO / TBCA + Medidas Caseiras)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Adicione alimentos por medida caseira ou gramas exatas com cálculo em tempo real.</p>
+          </div>
+          <button onclick="togglePanel('custom-food-panel')" class="text-xs font-semibold bg-white border border-studio-border text-studio-emerald hover:bg-studio-emeraldSoft px-3.5 py-2 rounded-xl transition">+ Cadastrar Alimento</button>
+          <label class="text-xs font-semibold bg-white border border-studio-border text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
+            Importar CSV
+            <input type="file" accept=".csv,.txt" class="hidden" onchange="importFoodsCSV(event)" />
+          </label>
+        </div>
+
+        <div id="custom-food-panel" class="hidden card-studio p-4 bg-studio-emeraldSoft/40 border-studio-emerald/25 space-y-3">
+          <div class="text-xs font-bold text-studio-emerald">Novo Alimento / Preparação Própria</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <input id="cf-name" type="text" placeholder="Nome do alimento" class="input-studio text-xs col-span-2" />
+            <input id="cf-unit-label" type="text" placeholder="Medida (ex.: colher sopa)" class="input-studio text-xs" />
+            <input id="cf-unit-g" type="number" placeholder="g por medida" class="input-studio text-xs" />
+            <input id="cf-kcal" type="number" placeholder="kcal / 100g" class="input-studio text-xs" />
+            <input id="cf-ptn" type="number" step="0.1" placeholder="PTN (g/100g)" class="input-studio text-xs" />
+            <input id="cf-cho" type="number" step="0.1" placeholder="CHO (g/100g)" class="input-studio text-xs" />
+            <input id="cf-lip" type="number" step="0.1" placeholder="LIP (g/100g)" class="input-studio text-xs" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="togglePanel('custom-food-panel')" class="text-xs px-3 py-1.5 rounded-lg border border-studio-border bg-white">Cancelar</button>
+            <button onclick="addCustomFood()" class="text-xs px-4 py-1.5 rounded-lg bg-studio-emerald text-white font-semibold">Salvar Alimento</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 lg:col-span-5 space-y-3">
+            <input id="food-search" type="text" placeholder="Buscar alimento (arroz, frango, banana...)" class="input-studio text-xs" oninput="renderFoodSearchList()" />
+            <div id="food-search-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+          <div class="card-studio p-5 lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-2.5">
+              <h3 class="font-display text-sm font-bold text-slate-900">Alimentos Prescritos</h3>
+              <span id="oral-totals-pill" class="text-[11px] font-semibold text-studio-emerald bg-studio-emeraldSoft px-2.5 py-1 rounded-full">0 kcal • 0g PTN</span>
+            </div>
+            <div id="oral-macros-bar" class="bg-studio-bg border border-studio-border rounded-xl p-2.5 text-[11px] text-slate-600 flex flex-wrap justify-between gap-2"></div>
+            <div id="oral-items-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DIETAS HOSPITALARES VO -->
+      <section id="tab-hospitalar" class="tab-panel hidden panel-fade space-y-5">
+        <div>
+          <h2 class="font-display text-xl font-bold text-slate-900">Dietas Hospitalares Via Oral</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Consistência, fracionamento e restrições clínicas padronizadas.</p>
+        </div>
+        <div class="card-studio p-5 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Consistência</label>
+              <select id="hosp-consistency" class="input-studio" onchange="saveAndRecalc()">
+                <option value="">Não prescrita</option>
+                <option value="Livre / Geral">Livre / Geral</option>
+                <option value="Branda">Branda</option>
+                <option value="Pastosa">Pastosa</option>
+                <option value="Líquida completa">Líquida completa</option>
+                <option value="Líquida restrita">Líquida restrita</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fracionamento</label>
+              <input id="hosp-meals" type="text" class="input-studio" oninput="saveAndRecalc()" />
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-2">Restrições / Modificações</div>
+            <div id="hosp-restrictions-box" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Observações / Suplemento / Espessante</label>
+            <textarea id="hosp-notes" rows="3" class="input-studio" oninput="saveAndRecalc()"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SONDA & LACTÁRIO -->
+      <section id="tab-enteral" class="tab-panel hidden panel-fade space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Terapia Nutricional Enteral / Sonda & Lactário</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Acesso padronizado (<strong class="text-studio-terra">SNG é reservada para drenagem</strong>), infusão e água fracionada em horários.</p>
+          </div>
+          <button onclick="togglePanel('custom-formula-panel')" class="text-xs font-semibold bg-white border border-studio-border text-studio-emerald hover:bg-studio-emeraldSoft px-3.5 py-2 rounded-xl transition">+ Cadastrar Fórmula</button>
+          <label class="text-xs font-semibold bg-white border border-studio-border text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-xl transition cursor-pointer">
+            Importar CSV
+            <input type="file" accept=".csv,.txt" class="hidden" onchange="importFormulasCSV(event)" />
+          </label>
+        </div>
+
+        <div id="custom-formula-panel" class="hidden card-studio p-4 bg-studio-emeraldSoft/40 border-studio-emerald/25 space-y-3">
+          <div class="text-xs font-bold text-studio-emerald">Nova Fórmula Enteral / Módulo / Suplemento</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <input id="cform-name" type="text" placeholder="Nome comercial" class="input-studio text-xs col-span-2" />
+            <input id="cform-brand" type="text" placeholder="Fabricante" class="input-studio text-xs" />
+            <select id="cform-unit" class="input-studio text-xs">
+              <option value="mL">Líquido (mL)</option>
+              <option value="g">Pó / Sachê (g)</option>
+            </select>
+            <input id="cform-pres" type="text" placeholder="Apresentação (ex.: 1000 mL)" class="input-studio text-xs col-span-2" />
+            <input id="cform-kcal" type="number" step="0.1" placeholder="kcal / 100" class="input-studio text-xs" />
+            <input id="cform-ptn" type="number" step="0.1" placeholder="PTN (g/100)" class="input-studio text-xs" />
+            <input id="cform-water" type="number" step="0.1" placeholder="Água livre (mL/100)" class="input-studio text-xs col-span-2" />
+            <input id="cform-desc" type="text" placeholder="Descritivo clínico" class="input-studio text-xs col-span-2" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="togglePanel('custom-formula-panel')" class="text-xs px-3 py-1.5 rounded-lg border border-studio-border bg-white">Cancelar</button>
+            <button onclick="addCustomFormula()" class="text-xs px-4 py-1.5 rounded-lg bg-studio-emerald text-white font-semibold">Salvar Fórmula</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="card-studio p-5 lg:col-span-5 space-y-3">
+            <input id="ent-search" type="text" placeholder="Buscar fórmula, marca ou descritivo..." class="input-studio text-xs" oninput="renderEnteralCatalog()" />
+            <div id="ent-catalog-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="card-studio p-5 lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Via de Acesso</label>
+                <select id="ent-route" class="input-studio text-xs" onchange="saveAndRecalc()">
+                  <option value="SNE (posição gástrica)">SNE (posição gástrica)</option>
+                  <option value="SNE (posição pós-pilórica / enteral)">SNE (posição pós-pilórica / enteral)</option>
+                  <option value="Gastrostomia (GTT)">Gastrostomia (GTT)</option>
+                  <option value="Jejunostomia (JTT)">Jejunostomia (JTT)</option>
+                  <option value="SOG (neonatal / pediátrica)">SOG (neonatal / pediátrica)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Modo de Infusão</label>
+                <select id="ent-mode" class="input-studio text-xs" onchange="saveAndRecalc()">
+                  <option value="continuous">Bomba contínua (mL/h)</option>
+                  <option value="stages">Etapas / Gavagem</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Horas de Infusão / dia</label>
+                <input id="ent-hours" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nº de Etapas / dia</label>
+                <input id="ent-stages" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" />
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-studio-border space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Água de Lavagem / Hidratação Fracionada</div>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-1">Volume / tomada (mL)</label>
+                  <input id="ent-flush-vol" type="number" class="input-studio text-xs" oninput="saveAndRecalc()" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-1">Intervalo</label>
+                  <select id="ent-flush-interval" class="input-studio text-xs" onchange="saveAndRecalc()">
+                    <option value="4">4/4h (6×/dia)</option>
+                    <option value="6">6/6h (4×/dia)</option>
+                    <option value="8">8/8h (3×/dia)</option>
+                    <option value="12">12/12h (2×/dia)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-1">Horário Inicial</label>
+                  <input id="ent-flush-start" type="time" class="input-studio text-xs" oninput="saveAndRecalc()" />
+                </div>
+              </div>
+              <div id="ent-flush-schedule" class="text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2"></div>
+            </div>
+
+            <div id="ent-items-list" class="space-y-2"></div>
+            <div id="ent-summary-box" class="bg-studio-emeraldSoft border border-studio-emerald/20 rounded-xl p-3 text-xs text-slate-800"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ESTÚDIO DE IMPRESSÃO -->
+      <section id="tab-print" class="tab-panel hidden panel-fade space-y-5">
+        <div class="no-print grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="card-studio p-4 lg:col-span-5 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Cabeçalho Profissional & Assinatura</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pro-name" type="text" placeholder="Nome" class="input-studio text-xs" oninput="saveAndRecalc(); renderPrintStudio();" />
+              <input id="pro-crn" type="text" placeholder="CRN" class="input-studio text-xs" oninput="saveAndRecalc(); renderPrintStudio();" />
+              <input id="pro-place" type="text" placeholder="Clínica / Hospital / Endereço" class="input-studio text-xs col-span-2" oninput="saveAndRecalc(); renderPrintStudio();" />
+              <input id="pro-phone" type="text" placeholder="Telefone / WhatsApp" class="input-studio text-xs" oninput="saveAndRecalc(); renderPrintStudio();" />
+              <input id="pro-insta" type="text" placeholder="@instagram" class="input-studio text-xs" oninput="saveAndRecalc(); renderPrintStudio();" />
+              <input id="pro-email" type="email" placeholder="E-mail profissional" class="input-studio text-xs col-span-2" oninput="saveAndRecalc(); renderPrintStudio();" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div class="flex items-center gap-1">
+                <label class="flex-1 text-center text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-border bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  + Logo / Timbre
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadProImage(event, 'logoData')" />
+                </label>
+                <button id="btn-clear-logo" onclick="clearProImage('logoData')" class="hidden text-[10px] px-2 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50" title="Remover logo">✕</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <label class="flex-1 text-center text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-border bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  + Assinatura
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadProImage(event, 'signatureData')" />
+                </label>
+                <button id="btn-clear-sig" onclick="clearProImage('signatureData')" class="hidden text-[10px] px-2 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50" title="Remover assinatura">✕</button>
+              </div>
+              <div class="col-span-2 flex items-center gap-1.5">
+                <label class="flex-1 text-center text-[10px] font-semibold py-1.5 px-2 rounded-lg border border-studio-emerald/40 bg-studio-emeraldSoft/60 text-studio-emerald hover:bg-studio-emeraldSoft cursor-pointer">
+                  + Papel Timbrado A4 (fundo da folha)
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadProImage(event, 'letterheadData')" />
+                </label>
+                <button id="btn-clear-letterhead" onclick="clearProImage('letterheadData')" class="hidden text-[10px] px-2 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50" title="Remover papel timbrado">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-studio p-4 lg:col-span-4 space-y-2 text-xs">
+            <div class="font-bold uppercase tracking-wider text-slate-500 mb-1">O que imprimir</div>
+            <label class="flex items-center gap-2 font-semibold text-studio-emerald"><input id="print-only-prescribed" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Apenas seções preenchidas</label>
+            <div class="grid grid-cols-2 gap-1 pt-1">
+              <label class="flex items-center gap-1.5"><input id="print-inc-oral" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Dieta Oral</label>
+              <label class="flex items-center gap-1.5"><input id="print-inc-hosp" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Hospitalar VO</label>
+              <label class="flex items-center gap-1.5"><input id="print-inc-enteral" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Sonda & Água</label>
+              <label class="flex items-center gap-1.5"><input id="print-inc-exams" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Pedido Exames</label>
+              <label class="flex items-center gap-1.5"><input id="print-inc-eval" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Avaliação</label>
+              <label class="flex items-center gap-1.5"><input id="print-inc-goals" type="checkbox" checked onchange="renderPrintStudio()" class="accent-[#0F5C4D]" /> Metas</label>
+            </div>
+          </div>
+
+          <div class="card-studio p-4 lg:col-span-3 flex flex-col justify-between gap-2">
+            <div class="flex gap-1.5">
+              <button onclick="setPrintTheme('emerald')" class="flex-1 text-[10px] font-bold py-1.5 rounded-lg bg-studio-emeraldSoft text-studio-emerald">Verde</button>
+              <button onclick="setPrintTheme('mono')" class="flex-1 text-[10px] font-bold py-1.5 rounded-lg bg-slate-100 text-slate-800">P&B</button>
+              <button onclick="setPrintTheme('terra')" class="flex-1 text-[10px] font-bold py-1.5 rounded-lg bg-studio-terraSoft text-studio-terra">Terra</button>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="setPrintDensity('compact')" class="flex-1 text-[10px] font-semibold py-1 rounded border border-studio-border">Compacto</button>
+              <button onclick="setPrintDensity('comfortable')" class="flex-1 text-[10px] font-semibold py-1 rounded border border-studio-border">Médio</button>
+              <button onclick="setPrintDensity('spacious')" class="flex-1 text-[10px] font-semibold py-1 rounded border border-studio-border">Amplo</button>
+            </div>
+            <button onclick="window.print()" class="w-full py-2 rounded-xl bg-studio-emerald text-white text-xs font-bold hover:bg-studio-emeraldDark transition">Imprimir / Salvar PDF</button>
+          </div>
+        </div>
+
+        <div id="print-sheet" class="card-studio p-8 max-w-3xl mx-auto pdf-theme-emerald pdf-density-comfortable space-y-5 bg-white"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <!-- Supabase Auth & Cloud Sync Modal -->
+  <div id="auth-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-studio w-full max-w-md p-6 space-y-4 bg-white">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900">Conta do Prescritor & Nuvem</h3>
+          <p class="text-[11px] text-slate-500">Cada nutricionista tem acesso isolado via Supabase (PostgreSQL + RLS).</p>
+        </div>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+      </div>
+
+      <div id="auth-config-box" class="bg-studio-bg border border-studio-border rounded-xl p-3 space-y-2 text-xs">
+        <div class="font-bold text-slate-700">1. Conexão Supabase (opcional enquanto local)</div>
+        <input id="sb-url" type="url" placeholder="https://SEU-PROJETO.supabase.co" class="input-studio text-xs" />
+        <input id="sb-key" type="text" placeholder="Anon Public Key" class="input-studio text-xs" />
+        <button onclick="saveSupabaseConfig()" class="w-full py-1.5 rounded-lg border border-studio-emerald text-studio-emerald font-semibold hover:bg-studio-emeraldSoft transition">Salvar & Conectar</button>
+      </div>
+
+      <div id="auth-login-box" class="space-y-2.5 text-xs">
+        <div class="font-bold text-slate-700">2. Entrar ou Criar Conta</div>
+        <input id="auth-email" type="email" placeholder="seu@email.com" class="input-studio text-xs" />
+        <input id="auth-password" type="password" placeholder="Senha (mín. 6 caracteres)" class="input-studio text-xs" />
+        <div class="flex gap-2">
+          <button onclick="cloudSignIn()" class="flex-1 py-2 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Entrar</button>
+          <button onclick="cloudSignUp()" class="flex-1 py-2 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Criar Conta</button>
+        </div>
+      </div>
+
+      <div id="auth-logged-box" class="hidden space-y-3 text-xs">
+        <div class="bg-studio-emeraldSoft border border-studio-emerald/25 rounded-xl p-3">
+          <div class="text-[10px] font-bold uppercase text-studio-emerald">Conectado como</div>
+          <div id="auth-user-email" class="font-bold text-slate-900 mt-0.5">—</div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="cloudPushState()" class="flex-1 py-2 rounded-xl bg-studio-emerald text-white font-bold hover:bg-studio-emeraldDark transition">Enviar para Nuvem</button>
+          <button onclick="cloudPullState()" class="flex-1 py-2 rounded-xl border border-studio-border bg-white text-slate-700 font-bold hover:bg-slate-50 transition">Baixar da Nuvem</button>
+        </div>
+        <button onclick="cloudSignOut()" class="w-full py-1.5 rounded-lg text-rose-600 font-semibold hover:bg-rose-50 transition">Sair da Conta</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'nexo_nutri_studio_v4';
+
+    const DEFAULT_FOODS = [
+      { id:'f1', name:'Arroz branco cozido', src:'TACO', kcal:128, ptn:2.5, cho:28.1, lip:0.2, unitLabel:'colher de sopa', unitG:25 },
+      { id:'f2', name:'Feijão carioca cozido', src:'TACO', kcal:76, ptn:4.8, cho:13.6, lip:0.5, unitLabel:'concha média', unitG:86 },
+      { id:'f3', name:'Peito de frango grelhado', src:'TACO', kcal:159, ptn:32.0, cho:0, lip:2.5, unitLabel:'filé médio', unitG:100 },
+      { id:'f4', name:'Ovo de galinha cozido', src:'TACO', kcal:146, ptn:13.3, cho:0.6, lip:9.5, unitLabel:'unidade', unitG:50 },
+      { id:'f5', name:'Banana prata', src:'TACO', kcal:98, ptn:1.3, cho:26.0, lip:0.1, unitLabel:'unidade média', unitG:70 },
+      { id:'f6', name:'Aveia em flocos', src:'TACO', kcal:394, ptn:13.9, cho:66.6, lip:8.5, unitLabel:'colher de sopa', unitG:15 },
+      { id:'f7', name:'Pão francês', src:'TACO', kcal:300, ptn:8.0, cho:58.6, lip:3.1, unitLabel:'unidade', unitG:50 },
+      { id:'f8', name:'Leite integral', src:'TBCA', kcal:60, ptn:3.2, cho:4.6, lip:3.3, unitLabel:'copo americano', unitG:200 },
+      { id:'f9', name:'Azeite de oliva extra virgem', src:'TACO', kcal:884, ptn:0, cho:0, lip:100, unitLabel:'colher de sopa', unitG:13 },
+      { id:'f10', name:'Batata doce cozida', src:'TACO', kcal:77, ptn:0.6, cho:18.4, lip:0.1, unitLabel:'escumadeira', unitG:60 }
+    ];
+
+    const DEFAULT_FORMULAS = [
+      { id:'NN_001', brand:'Vitafor', name:'Glutamax', desc:'Módulo de glutamina em pó', pres:'Pó lata', unit:'g', kcal:0, ptn:100, water:0 },
+      { id:'NN_004', brand:'Fresenius Kabi', name:'Thick & Easy', desc:'Espessante alimentar', pres:'Pó lata', unit:'g', kcal:373, ptn:0.4, water:0 },
+      { id:'NN_022', brand:'Fresenius Kabi', name:'Fresubin Protein Powder', desc:'Módulo de proteína do soro', pres:'Pó lata', unit:'g', kcal:360, ptn:87, water:0 },
+      { id:'NN_041', brand:'Nestlé', name:'Peptamen 1.5', desc:'Enteral oligomérica hipercalórica', pres:'Sistema fechado 1000 mL', unit:'mL', kcal:150, ptn:6.75, water:76 },
+      { id:'NN_043', brand:'Nestlé', name:'Peptamen HN', desc:'Enteral oligomérica hiperproteica', pres:'Sistema fechado 500 mL', unit:'mL', kcal:133, ptn:6.6, water:79 },
+      { id:'NN_044', brand:'Fresenius Kabi', name:'Fresubin HP Energy', desc:'Hipercalórica e hiperproteica s/ fibras', pres:'Sistema fechado 1000 mL', unit:'mL', kcal:150, ptn:7.5, water:77 },
+      { id:'NN_047', brand:'Fresenius Kabi', name:'Fresubin Original', desc:'Normocalórica normoproteica', pres:'Sistema fechado 500 mL', unit:'mL', kcal:100, ptn:3.8, water:84 },
+      { id:'NN_056', brand:'Nestlé', name:'Peptamen Junior (Líquido)', desc:'Pediátrica oligomérica', pres:'Líquido / Sistema fechado', unit:'mL', kcal:100, ptn:3.0, water:85 },
+      { id:'NN_106', brand:'Nestlé', name:'Peptamen Junior (Pó)', desc:'Pediátrica oligomérica em pó', pres:'Pó lata', unit:'g', kcal:455, ptn:13.8, water:0 },
+      { id:'NN_099', brand:'Nestlé', name:'FM 85', desc:'Fortificante de leite humano', pres:'Sachê pó', unit:'g', kcal:347, ptn:26.0, water:0 },
+      { id:'NN_101', brand:'Abbott', name:'PediaSure (Pó)', desc:'Fórmula pediátrica 1–10 anos', pres:'Pó lata', unit:'g', kcal:458, ptn:14.0, water:0 }
+    ];
+
+    const HOSP_RESTRICTIONS = ['Hipossódica', 'Sem açúcar / DM', 'Laxativa / c/ fibras', 'Obstipante / s/ resíduos', 'Hipolipídica', 'Sem lactose', 'Sem glúten', 'Restrição hídrica'];
+
+    const EXAM_PACKAGES = {
+      'Check-up Metabólico': ['Glicemia de jejum', 'Hemoglobina glicada (HbA1c)', 'Insulina basal', 'HOMA-IR', 'Colesterol total e frações', 'Triglicerídeos', 'TSH'],
+      'Anemias & Micronutrientes': ['Hemograma completo', 'Ferritina sérica', 'Ferro sérico', 'Vitamina B12', 'Ácido fólico', 'Vitamina D (25-OH)'],
+      'Pré-natal / Gestante': ['Hemograma completo', 'Glicemia de jejum', 'Ferritina sérica', 'Vitamina D (25-OH)', 'Vitamina B12', 'TSH', 'Urina tipo I'],
+      'Risco Cardiovascular': ['Colesterol total e frações', 'Triglicerídeos', 'ApoB', 'PCR ultrassensível', 'Homocisteína', 'HbA1c'],
+      'Pediatria / Crescimento': ['Hemograma completo', 'Ferritina sérica', 'Vitamina D (25-OH)', 'Cálcio sérico', 'Fósforo sérico', 'Fosfatase alcalina', 'Zinco sérico'],
+      'Perfil Renal / Hepático': ['Ureia', 'Creatinina', 'Sódio', 'Potássio', 'TGO (AST)', 'TGP (ALT)', 'GGT', 'Albumina sérica']
+    };
+
+    const EXAM_REFS = [
+      { key:'glic', label:'Glicemia de jejum', unit:'mg/dL', min:70, max:99 },
+      { key:'hba1c', label:'HbA1c', unit:'%', min:4.0, max:5.6 },
+      { key:'ferr', label:'Ferritina', unit:'ng/mL', min:30, max:300 },
+      { key:'vitd', label:'Vitamina D (25-OH)', unit:'ng/mL', min:30, max:100 },
+      { key:'b12', label:'Vitamina B12', unit:'pg/mL', min:300, max:900 },
+      { key:'ldl', label:'LDL-colesterol', unit:'mg/dL', min:0, max:129 },
+      { key:'tg', label:'Triglicerídeos', unit:'mg/dL', min:0, max:149 },
+      { key:'alb', label:'Albumina sérica', unit:'g/dL', min:3.5, max:5.0 },
+      { key:'cr', label:'Creatinina', unit:'mg/dL', min:0.6, max:1.2 },
+      { key:'pcr', label:'PCR', unit:'mg/L', min:0, max:5.0 }
+    ];
+
+    let state = {
+      activePatientId: null,
+      patientsList: [],
+      profile: 'adulto',
+      patient: { name:'', sex:'F', dob:'', age:35, bed:'', weight:70, weightAdj:'', height:165, notes:'', neoIgW:'', neoIgD:'', neoPn:'', neoPc:'', gesWeightPre:'', gesWeek:'', gesExtra:0 },
+      anamnesis: { allergies:'', route:'Via Oral (VO)', complaint:'', hpp:'', hf:'', meds:'', supps:'', sleep:'', water:'', bristol:'', bowelFreq:'', activity:'', habits:'', symptoms:'', aversions:'', preferences:'', prep:'', chewing:'', r24h:'', dum:'', dpp:'', gesTrim:'', gesGpa:'', gesGain:'', gesExams:'', gesInfo:'', gesNotes:'', delivery:'', feeding:'', pedMilestones:'', pedCurve:'', pedFort:'', diuresis:'', pedNotes:'', admission:'', fasting:'', screening:'', critBh:'', critDva:'', critVm:'', gi:'', conduct:'' },
+      screening: { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' },
+      anthropometry: { weightUsual:'', lossPeriod:'1m', waist:'', hip:'', arm:'', calf:'', dct:'', dcb:'', dcse:'', dcsi:'', fat:'', lean:'', phase:'', pedGain:'', history:[] },
+      exams: { selected:[], justification:'', results:{} },
+      timeline: [],
+      calc: { formula:'pocket', fa:1.2, kcalKg:25, ptnKg:1.2, waterKg:30 },
+      oralItems: [],
+      hospital: { consistency:'', meals:'6 refeições/dia (3/3h)', restrictions:[], notes:'' },
+      enteral: { mode:'continuous', hours:20, stages:6, flushVol:50, flushInterval:'6', flushStart:'06:00', route:'SNE (posição gástrica)', items:[] },
+      foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
+      formulas: JSON.parse(JSON.stringify(DEFAULT_FORMULAS)),
+      pro: { name:'Nemoel Araujo', crn:'CRN3 72196', place:'', phone:'', insta:'', email:'', logoData:'', signatureData:'', letterheadData:'' },
+      printTheme: 'emerald',
+      printDensity: 'comfortable'
+    };
+
+    const fmt = (n, d = 0) => isNaN(n) ? '0' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + id);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      const btn = document.querySelector(`.nav-item[data-tab="${id}"]`);
+      if (btn) btn.classList.add('active');
+      toggleSidebar(false);
+      if (id === 'print') renderPrintStudio();
+      if (id === 'pacientes') renderPatientsDashboard();
+      if (id === 'antropometria') renderWeightChart();
+      if (id === 'triagem') renderScreeningUI();
+      if (id === 'anamnese') updateAnamAutoSummary();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!state.foods || !state.foods.length) state.foods = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+          if (!state.formulas || !state.formulas.length) state.formulas = JSON.parse(JSON.stringify(DEFAULT_FORMULAS));
+        }
+      } catch (e) { console.warn('Falha ao carregar localStorage', e); }
+    }
+
+    function togglePanel(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function exportBackupJSON() {
+      syncActivePatientRecord();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nexo_nutri_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!');
+    }
+
+    function importBackupJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Arquivo inválido');
+          state = { ...state, ...parsed };
+          if (!state.foods || !state.foods.length) state.foods = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+          if (!state.formulas || !state.formulas.length) state.formulas = JSON.parse(JSON.stringify(DEFAULT_FORMULAS));
+          syncInputsFromState();
+          updateConditionalBlocks();
+          initHospitalUI();
+          renderFoodSearchList();
+          renderEnteralCatalog();
+          renderExamsUI();
+          renderWeightChart();
+          saveAndRecalc();
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Erro ao importar backup JSON.');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function addCustomFood() {
+      const name = document.getElementById('cf-name').value.trim();
+      if (!name) return showToast('Informe o nome do alimento.');
+      state.foods.unshift({
+        id: 'cf_' + Date.now(),
+        name,
+        src: 'Próprio',
+        kcal: parseFloat(document.getElementById('cf-kcal').value) || 0,
+        ptn: parseFloat(document.getElementById('cf-ptn').value) || 0,
+        cho: parseFloat(document.getElementById('cf-cho').value) || 0,
+        lip: parseFloat(document.getElementById('cf-lip').value) || 0,
+        unitLabel: document.getElementById('cf-unit-label').value.trim() || 'porção',
+        unitG: parseFloat(document.getElementById('cf-unit-g').value) || 100
+      });
+      ['cf-name','cf-unit-label','cf-unit-g','cf-kcal','cf-ptn','cf-cho','cf-lip'].forEach(id => document.getElementById(id).value = '');
+      togglePanel('custom-food-panel');
+      persistState();
+      renderFoodSearchList();
+      showToast('Alimento cadastrado!');
+    }
+
+    function addCustomFormula() {
+      const name = document.getElementById('cform-name').value.trim();
+      if (!name) return showToast('Informe o nome comercial.');
+      state.formulas.unshift({
+        id: 'cform_' + Date.now(),
+        brand: document.getElementById('cform-brand').value.trim() || 'Próprio',
+        name,
+        desc: document.getElementById('cform-desc').value.trim() || 'Fórmula cadastrada pelo profissional',
+        pres: document.getElementById('cform-pres').value.trim() || 'A conferir',
+        unit: document.getElementById('cform-unit').value || 'mL',
+        kcal: parseFloat(document.getElementById('cform-kcal').value) || 0,
+        ptn: parseFloat(document.getElementById('cform-ptn').value) || 0,
+        water: parseFloat(document.getElementById('cform-water').value) || 0
+      });
+      ['cform-name','cform-brand','cform-pres','cform-kcal','cform-ptn','cform-water','cform-desc'].forEach(id => document.getElementById(id).value = '');
+      togglePanel('custom-formula-panel');
+      persistState();
+      renderEnteralCatalog();
+      showToast('Fórmula cadastrada!');
+    }
+
+    function uploadProImage(ev, field) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.pro[field] = reader.result;
+        persistState();
+        syncProImageButtons();
+        renderPrintStudio();
+        const labels = { logoData: 'Logo/timbre salvo!', signatureData: 'Assinatura salva!', letterheadData: 'Papel timbrado A4 salvo!' };
+        showToast(labels[field] || 'Imagem salva!');
+      };
+      reader.readAsDataURL(file);
+      ev.target.value = '';
+    }
+
+    function clearProImage(field) {
+      state.pro[field] = '';
+      persistState();
+      syncProImageButtons();
+      renderPrintStudio();
+    }
+
+    function syncProImageButtons() {
+      const lBtn = document.getElementById('btn-clear-logo');
+      const sBtn = document.getElementById('btn-clear-sig');
+      const lhBtn = document.getElementById('btn-clear-letterhead');
+      if (lBtn) lBtn.classList.toggle('hidden', !state.pro.logoData);
+      if (sBtn) sBtn.classList.toggle('hidden', !state.pro.signatureData);
+      if (lhBtn) lhBtn.classList.toggle('hidden', !state.pro.letterheadData);
+    }
+
+    function parseCSVLines(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+      return lines.slice(1).map(line => {
+        const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = cols[i] ?? '');
+        return obj;
+      });
+    }
+
+    function importFoodsCSV(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCSVLines(reader.result);
+        let added = 0;
+        rows.forEach((r, idx) => {
+          const name = r.nome || r.name || r.alimento || '';
+          if (!name) return;
+          state.foods.unshift({
+            id: 'csvf_' + Date.now() + '_' + idx,
+            name,
+            src: r.fonte || r.src || 'CSV',
+            kcal: parseFloat((r.kcal || r.energia || '0').replace(',', '.')) || 0,
+            ptn: parseFloat((r.ptn || r.proteina || '0').replace(',', '.')) || 0,
+            cho: parseFloat((r.cho || r.carboidrato || '0').replace(',', '.')) || 0,
+            lip: parseFloat((r.lip || r.lipidio || '0').replace(',', '.')) || 0,
+            unitLabel: r.medida || r.unitlabel || 'porção',
+            unitG: parseFloat((r.gramas_medida || r.unitg || '100').replace(',', '.')) || 100
+          });
+          added++;
+        });
+        persistState();
+        renderFoodSearchList();
+        showToast(added ? `${added} alimentos importados do CSV!` : 'Nenhum alimento válido encontrado no CSV.');
+      };
+      reader.readAsText(file, 'UTF-8');
+      ev.target.value = '';
+    }
+
+    function importFormulasCSV(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCSVLines(reader.result);
+        let added = 0;
+        rows.forEach((r, idx) => {
+          const name = r.nome_comercial || r.nome || r.name || '';
+          if (!name) return;
+          state.formulas.unshift({
+            id: 'csvent_' + Date.now() + '_' + idx,
+            brand: r.fabricante || r.brand || 'CSV',
+            name,
+            desc: r.descritivo_clinico || r.desc || 'Importado via CSV',
+            pres: r.apresentacao || r.pres || 'A conferir',
+            unit: (r.unidade_base || r.unit || 'mL').toLowerCase().includes('g') ? 'g' : 'mL',
+            kcal: parseFloat((r.kcal_por_100 || r.kcal || '0').replace(',', '.')) || 0,
+            ptn: parseFloat((r.ptn_g_por_100 || r.ptn || '0').replace(',', '.')) || 0,
+            water: parseFloat((r.agua_livre_ml_por_100 || r.water || '0').replace(',', '.')) || 0
+          });
+          added++;
+        });
+        persistState();
+        renderEnteralCatalog();
+        showToast(added ? `${added} fórmulas importadas do CSV!` : 'Nenhuma fórmula válida encontrada no CSV.');
+      };
+      reader.readAsText(file, 'UTF-8');
+      ev.target.value = '';
+    }
+
+    function persistState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function computeTargets() {
+      const w = parseFloat(state.patient.weightAdj) || parseFloat(state.patient.weight) || 0;
+      const h = parseFloat(state.patient.height) || 0;
+      const age = parseFloat(state.patient.age) || 30;
+      let goalKcal = w * (parseFloat(state.calc.kcalKg) || 25);
+      if (state.calc.formula === 'mifflin' && w > 0 && h > 0) {
+        const base = 10 * w + 6.25 * h - 5 * age + (state.patient.sex === 'M' ? 5 : -161);
+        goalKcal = base * (parseFloat(state.calc.fa) || 1.2);
+      }
+      if (state.profile === 'gestante') goalKcal += (parseFloat(state.patient.gesExtra) || 0);
+      const goalPtn = w * (parseFloat(state.calc.ptnKg) || 1.2);
+      const goalWater = w * (parseFloat(state.calc.waterKg) || 30);
+      return { w, h, goalKcal, goalPtn, goalWater };
+    }
+
+    function computeOralTotals() {
+      return state.oralItems.reduce((acc, it) => {
+        const f = state.foods.find(x => x.id === it.foodId);
+        if (!f) return acc;
+        const ratio = (parseFloat(it.grams) || 0) / 100;
+        acc.kcal += f.kcal * ratio;
+        acc.ptn += f.ptn * ratio;
+        acc.cho += (f.cho || 0) * ratio;
+        acc.lip += (f.lip || 0) * ratio;
+        return acc;
+      }, { kcal:0, ptn:0, cho:0, lip:0 });
+    }
+
+    function computeFlushSchedule() {
+      const vol = parseFloat(state.enteral.flushVol) || 0;
+      const interval = parseInt(state.enteral.flushInterval, 10) || 6;
+      const count = Math.max(1, Math.floor(24 / interval));
+      const [hh, mm] = (state.enteral.flushStart || '06:00').split(':').map(n => parseInt(n, 10) || 0);
+      const times = [];
+      for (let i = 0; i < count; i++) {
+        const h = (hh + i * interval) % 24;
+        times.push(`${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`);
+      }
+      return { vol, count, totalMl: vol * count, times, label: `${interval}/${interval}h` };
+    }
+
+    function computeEnteralTotals() {
+      const res = state.enteral.items.reduce((acc, it) => {
+        const f = state.formulas.find(x => x.id === it.formulaId);
+        if (!f) return acc;
+        const r = (parseFloat(it.qty) || 0) / 100;
+        acc.kcal += f.kcal * r;
+        acc.ptn += f.ptn * r;
+        acc.freeWater += (f.water || 0) * r;
+        if (f.unit === 'mL') acc.volMl += (parseFloat(it.qty) || 0);
+        return acc;
+      }, { kcal:0, ptn:0, freeWater:0, volMl:0 });
+      res.flush = computeFlushSchedule();
+      res.totalWater = res.freeWater + res.flush.totalMl;
+      return res;
+    }
+
+    function updateConditionalBlocks() {
+      document.getElementById('block-neo').classList.toggle('hidden', state.profile !== 'neonatologia');
+      document.getElementById('block-gestante').classList.toggle('hidden', state.profile !== 'gestante');
+      const labels = { adulto:'Adulto / Idoso', gestante:'Gestante', pediatria:'Pediatria', neonatologia:'Neonatologia / Prematuro', critico:'Crítico / Hospitalar' };
+      document.getElementById('anam-profile-label').textContent = labels[state.profile] || 'Adulto / Idoso';
+      const isPed = state.profile === 'pediatria' || state.profile === 'neonatologia';
+      document.getElementById('anam-block-adulto').classList.toggle('hidden', state.profile !== 'adulto');
+      document.getElementById('anam-block-gestante').classList.toggle('hidden', state.profile !== 'gestante');
+      document.getElementById('anam-block-ped').classList.toggle('hidden', !isPed);
+      document.getElementById('anam-block-critico').classList.toggle('hidden', state.profile !== 'critico');
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('profile-select').value = state.profile;
+      document.getElementById('p-name').value = state.patient.name || '';
+      document.getElementById('p-sex').value = state.patient.sex || 'F';
+      document.getElementById('p-dob').value = state.patient.dob || '';
+      document.getElementById('p-age').value = state.patient.age ?? '';
+      document.getElementById('p-bed').value = state.patient.bed || '';
+      document.getElementById('p-weight').value = state.patient.weight ?? '';
+      document.getElementById('p-weight-adj').value = state.patient.weightAdj ?? '';
+      document.getElementById('p-height').value = state.patient.height ?? '';
+      document.getElementById('p-notes').value = state.patient.notes || '';
+      document.getElementById('neo-ig-w').value = state.patient.neoIgW || '';
+      document.getElementById('neo-ig-d').value = state.patient.neoIgD || '';
+      document.getElementById('neo-pn').value = state.patient.neoPn || '';
+      document.getElementById('neo-pc').value = state.patient.neoPc || '';
+      document.getElementById('ges-weight-pre').value = state.patient.gesWeightPre || '';
+      document.getElementById('ges-week').value = state.patient.gesWeek || '';
+      document.getElementById('ges-extra').value = state.patient.gesExtra || 0;
+      document.getElementById('calc-formula').value = state.calc.formula || 'pocket';
+      document.getElementById('calc-fa').value = state.calc.fa || 1.2;
+      document.getElementById('goal-kcal-kg').value = state.calc.kcalKg ?? 25;
+      document.getElementById('goal-ptn-kg').value = state.calc.ptnKg ?? 1.2;
+      document.getElementById('goal-water-kg').value = state.calc.waterKg ?? 30;
+      document.getElementById('hosp-consistency').value = state.hospital.consistency || '';
+      document.getElementById('hosp-meals').value = state.hospital.meals || '6 refeições/dia (3/3h)';
+      document.getElementById('hosp-notes').value = state.hospital.notes || '';
+      document.getElementById('ent-route').value = state.enteral.route || 'SNE (posição gástrica)';
+      document.getElementById('ent-mode').value = state.enteral.mode || 'continuous';
+      document.getElementById('ent-hours').value = state.enteral.hours ?? 20;
+      document.getElementById('ent-stages').value = state.enteral.stages ?? 6;
+      document.getElementById('ent-flush-vol').value = state.enteral.flushVol ?? 50;
+      document.getElementById('ent-flush-interval').value = state.enteral.flushInterval || '6';
+      document.getElementById('ent-flush-start').value = state.enteral.flushStart || '06:00';
+      document.getElementById('pro-name').value = state.pro.name || 'Nemoel Araujo';
+      document.getElementById('pro-crn').value = state.pro.crn || 'CRN3 72196';
+      document.getElementById('pro-place').value = state.pro.place || '';
+      document.getElementById('pro-phone').value = state.pro.phone || '';
+      document.getElementById('pro-insta').value = state.pro.insta || '';
+      document.getElementById('pro-email').value = state.pro.email || '';
+      syncProImageButtons();
+      const a = state.anamnesis || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('anam-allergies', a.allergies || '');
+      setVal('anam-route', a.route || 'Via Oral (VO)');
+      document.getElementById('anam-complaint').value = a.complaint || '';
+      document.getElementById('anam-hpp').value = a.hpp || '';
+      document.getElementById('anam-hf').value = a.hf || '';
+      document.getElementById('anam-meds').value = a.meds || '';
+      document.getElementById('anam-supps').value = a.supps || '';
+      document.getElementById('anam-sleep').value = a.sleep || '';
+      document.getElementById('anam-water').value = a.water || '';
+      document.getElementById('anam-bristol').value = a.bristol || '';
+      document.getElementById('anam-bowel-freq').value = a.bowelFreq || '';
+      document.getElementById('anam-activity').value = a.activity || '';
+      document.getElementById('anam-habits').value = a.habits || '';
+      document.getElementById('anam-symptoms').value = a.symptoms || '';
+      document.getElementById('anam-aversions').value = a.aversions || '';
+      document.getElementById('anam-preferences').value = a.preferences || '';
+      document.getElementById('anam-prep').value = a.prep || '';
+      document.getElementById('anam-chewing').value = a.chewing || '';
+      document.getElementById('anam-r24h').value = a.r24h || '';
+      document.getElementById('anam-dum').value = a.dum || '';
+      document.getElementById('anam-dpp').value = a.dpp || '';
+      document.getElementById('anam-ges-trim').value = a.gesTrim || '';
+      document.getElementById('anam-ges-gpa').value = a.gesGpa || '';
+      document.getElementById('anam-ges-gain').value = a.gesGain || '';
+      document.getElementById('anam-ges-exams').value = a.gesExams || '';
+      document.getElementById('anam-ges-info').value = a.gesInfo || '';
+      document.getElementById('anam-ges-notes').value = a.gesNotes || '';
+      document.getElementById('anam-delivery').value = a.delivery || '';
+      document.getElementById('anam-feeding').value = a.feeding || '';
+      document.getElementById('anam-ped-milestones').value = a.pedMilestones || '';
+      document.getElementById('anam-ped-curve').value = a.pedCurve || '';
+      document.getElementById('anam-ped-fort').value = a.pedFort || '';
+      document.getElementById('anam-diuresis').value = a.diuresis || '';
+      document.getElementById('anam-ped-notes').value = a.pedNotes || '';
+      document.getElementById('anam-admission').value = a.admission || '';
+      document.getElementById('anam-fasting').value = a.fasting || '';
+      document.getElementById('anam-screening').value = a.screening || '';
+      document.getElementById('anam-crit-bh').value = a.critBh || '';
+      document.getElementById('anam-crit-dva').value = a.critDva || '';
+      document.getElementById('anam-crit-vm').value = a.critVm || '';
+      document.getElementById('anam-gi').value = a.gi || '';
+      document.getElementById('anam-conduct').value = a.conduct || '';
+
+      const ant = state.anthropometry || {};
+      document.getElementById('ant-weight-usual').value = ant.weightUsual || '';
+      document.getElementById('ant-loss-period').value = ant.lossPeriod || '1m';
+      document.getElementById('ant-waist').value = ant.waist || '';
+      document.getElementById('ant-hip').value = ant.hip || '';
+      document.getElementById('ant-arm').value = ant.arm || '';
+      document.getElementById('ant-calf').value = ant.calf || '';
+      document.getElementById('ant-dct').value = ant.dct || '';
+      document.getElementById('ant-dcb').value = ant.dcb || '';
+      document.getElementById('ant-dcse').value = ant.dcse || '';
+      document.getElementById('ant-dcsi').value = ant.dcsi || '';
+      document.getElementById('ant-fat').value = ant.fat || '';
+      document.getElementById('ant-lean').value = ant.lean || '';
+      document.getElementById('ant-phase').value = ant.phase || '';
+      document.getElementById('ant-ped-gain').value = ant.pedGain || '';
+
+      setVal('exam-justification', (state.exams && state.exams.justification) || '');
+    }
+
+    function saveAndRecalc() {
+      state.profile = document.getElementById('profile-select').value;
+      state.patient.name = document.getElementById('p-name').value;
+      state.patient.sex = document.getElementById('p-sex').value;
+      state.patient.dob = document.getElementById('p-dob').value;
+      state.patient.age = document.getElementById('p-age').value;
+      state.patient.bed = document.getElementById('p-bed').value;
+      state.patient.weight = document.getElementById('p-weight').value;
+      state.patient.weightAdj = document.getElementById('p-weight-adj').value;
+      state.patient.height = document.getElementById('p-height').value;
+      state.patient.notes = document.getElementById('p-notes').value;
+      state.patient.neoIgW = document.getElementById('neo-ig-w').value;
+      state.patient.neoIgD = document.getElementById('neo-ig-d').value;
+      state.patient.neoPn = document.getElementById('neo-pn').value;
+      state.patient.neoPc = document.getElementById('neo-pc').value;
+      state.patient.gesWeightPre = document.getElementById('ges-weight-pre').value;
+      state.patient.gesWeek = document.getElementById('ges-week').value;
+      state.patient.gesExtra = document.getElementById('ges-extra').value;
+
+      state.calc.formula = document.getElementById('calc-formula').value;
+      state.calc.fa = document.getElementById('calc-fa').value;
+      state.calc.kcalKg = document.getElementById('goal-kcal-kg').value;
+      state.calc.ptnKg = document.getElementById('goal-ptn-kg').value;
+      state.calc.waterKg = document.getElementById('goal-water-kg').value;
+
+      state.hospital.consistency = document.getElementById('hosp-consistency').value;
+      state.hospital.meals = document.getElementById('hosp-meals').value;
+      state.hospital.notes = document.getElementById('hosp-notes').value;
+
+      state.enteral.route = document.getElementById('ent-route').value;
+      state.enteral.mode = document.getElementById('ent-mode').value;
+      state.enteral.hours = document.getElementById('ent-hours').value;
+      state.enteral.stages = document.getElementById('ent-stages').value;
+      state.enteral.flushVol = document.getElementById('ent-flush-vol').value;
+      state.enteral.flushInterval = document.getElementById('ent-flush-interval').value;
+      state.enteral.flushStart = document.getElementById('ent-flush-start').value;
+
+      state.pro.name = document.getElementById('pro-name').value || 'Nemoel Araujo';
+      state.pro.crn = document.getElementById('pro-crn').value || 'CRN3 72196';
+      state.pro.place = document.getElementById('pro-place').value || '';
+      state.pro.phone = document.getElementById('pro-phone').value || '';
+      state.pro.insta = document.getElementById('pro-insta').value || '';
+      state.pro.email = document.getElementById('pro-email').value || '';
+      document.getElementById('sidebar-pro-name').textContent = state.pro.name;
+      document.getElementById('sidebar-pro-crn').textContent = state.pro.crn;
+
+      state.anamnesis = {
+        allergies: document.getElementById('anam-allergies').value,
+        route: document.getElementById('anam-route').value,
+        complaint: document.getElementById('anam-complaint').value,
+        hpp: document.getElementById('anam-hpp').value,
+        hf: document.getElementById('anam-hf').value,
+        meds: document.getElementById('anam-meds').value,
+        supps: document.getElementById('anam-supps').value,
+        sleep: document.getElementById('anam-sleep').value,
+        water: document.getElementById('anam-water').value,
+        bristol: document.getElementById('anam-bristol').value,
+        bowelFreq: document.getElementById('anam-bowel-freq').value,
+        activity: document.getElementById('anam-activity').value,
+        habits: document.getElementById('anam-habits').value,
+        symptoms: document.getElementById('anam-symptoms').value,
+        aversions: document.getElementById('anam-aversions').value,
+        preferences: document.getElementById('anam-preferences').value,
+        prep: document.getElementById('anam-prep').value,
+        chewing: document.getElementById('anam-chewing').value,
+        r24h: document.getElementById('anam-r24h').value,
+        dum: document.getElementById('anam-dum').value,
+        dpp: document.getElementById('anam-dpp').value,
+        gesTrim: document.getElementById('anam-ges-trim').value,
+        gesGpa: document.getElementById('anam-ges-gpa').value,
+        gesGain: document.getElementById('anam-ges-gain').value,
+        gesExams: document.getElementById('anam-ges-exams').value,
+        gesInfo: document.getElementById('anam-ges-info').value,
+        gesNotes: document.getElementById('anam-ges-notes').value,
+        delivery: document.getElementById('anam-delivery').value,
+        feeding: document.getElementById('anam-feeding').value,
+        pedMilestones: document.getElementById('anam-ped-milestones').value,
+        pedCurve: document.getElementById('anam-ped-curve').value,
+        pedFort: document.getElementById('anam-ped-fort').value,
+        diuresis: document.getElementById('anam-diuresis').value,
+        pedNotes: document.getElementById('anam-ped-notes').value,
+        admission: document.getElementById('anam-admission').value,
+        fasting: document.getElementById('anam-fasting').value,
+        screening: document.getElementById('anam-screening').value,
+        critBh: document.getElementById('anam-crit-bh').value,
+        critDva: document.getElementById('anam-crit-dva').value,
+        critVm: document.getElementById('anam-crit-vm').value,
+        gi: document.getElementById('anam-gi').value,
+        conduct: document.getElementById('anam-conduct').value
+      };
+
+      state.anthropometry = {
+        ...(state.anthropometry || { history:[] }),
+        weightUsual: document.getElementById('ant-weight-usual').value,
+        lossPeriod: document.getElementById('ant-loss-period').value,
+        waist: document.getElementById('ant-waist').value,
+        hip: document.getElementById('ant-hip').value,
+        arm: document.getElementById('ant-arm').value,
+        calf: document.getElementById('ant-calf').value,
+        dct: document.getElementById('ant-dct').value,
+        dcb: document.getElementById('ant-dcb').value,
+        dcse: document.getElementById('ant-dcse').value,
+        dcsi: document.getElementById('ant-dcsi').value,
+        fat: document.getElementById('ant-fat').value,
+        lean: document.getElementById('ant-lean').value,
+        phase: document.getElementById('ant-phase').value,
+        pedGain: document.getElementById('ant-ped-gain').value
+      };
+
+      if (!state.exams) state.exams = { selected:[], justification:'', results:{} };
+      const examJustEl = document.getElementById('exam-justification');
+      state.exams.justification = examJustEl ? examJustEl.value : (state.exams.justification || '');
+
+      // IMC
+      const w = parseFloat(state.patient.weight) || 0, h = (parseFloat(state.patient.height) || 0) / 100;
+      document.getElementById('p-imc-out').textContent = (w > 0 && h > 0) ? `${fmt(w / (h * h), 1)} kg/m²` : '—';
+
+      // Targets & Totals
+      const t = computeTargets();
+      const oral = computeOralTotals();
+      const ent = computeEnteralTotals();
+      const totKcal = oral.kcal + ent.kcal;
+      const totPtn = oral.ptn + ent.ptn;
+
+      document.getElementById('out-goal-kcal').textContent = `${fmt(t.goalKcal)} kcal/dia`;
+      document.getElementById('out-goal-ptn').textContent = `${fmt(t.goalPtn, 1)} g/dia`;
+      document.getElementById('out-goal-water').textContent = `${fmt(t.goalWater)} mL/dia`;
+
+      document.getElementById('sum-kcal').textContent = `${fmt(totKcal)} / ${fmt(t.goalKcal)}`;
+      document.getElementById('sum-ptn').textContent = `${fmt(totPtn, 1)} / ${fmt(t.goalPtn, 1)}g`;
+      document.getElementById('sum-water').textContent = `${fmt(ent.totalWater)} / ${fmt(t.goalWater)}mL`;
+
+      const pK = t.goalKcal > 0 ? Math.min(100, (totKcal / t.goalKcal) * 100) : 0;
+      const pP = t.goalPtn > 0 ? Math.min(100, (totPtn / t.goalPtn) * 100) : 0;
+      const pW = t.goalWater > 0 ? Math.min(100, (ent.totalWater / t.goalWater) * 100) : 0;
+      document.getElementById('bar-kcal').style.width = `${pK}%`;
+      document.getElementById('bar-ptn').style.width = `${pP}%`;
+      document.getElementById('bar-water').style.width = `${pW}%`;
+
+      const badge = document.getElementById('sum-status-badge');
+      if (totKcal === 0) { badge.textContent = 'Sem prescrição'; badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600'; }
+      else if (totKcal < t.goalKcal * 0.8) { badge.textContent = 'Abaixo da meta'; badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800'; }
+      else if (totKcal > t.goalKcal * 1.15) { badge.textContent = 'Acima da meta'; badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800'; }
+      else { badge.textContent = 'Na meta'; badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-studio-emeraldSoft text-studio-emerald'; }
+
+      document.getElementById('oral-totals-pill').textContent = `${fmt(oral.kcal)} kcal • ${fmt(oral.ptn,1)}g PTN`;
+      const mTotal = (oral.cho * 4) + (oral.ptn * 4) + (oral.lip * 9);
+      const pCho = mTotal > 0 ? Math.round((oral.cho * 4 / mTotal) * 100) : 0;
+      const pPtn = mTotal > 0 ? Math.round((oral.ptn * 4 / mTotal) * 100) : 0;
+      const pLip = mTotal > 0 ? Math.round((oral.lip * 9 / mTotal) * 100) : 0;
+      const wRef = t.w > 0 ? t.w : 1;
+      document.getElementById('oral-macros-bar').innerHTML = `
+        <span><strong>CHO:</strong> ${fmt(oral.cho,1)}g (${pCho}%)</span>
+        <span><strong>PTN:</strong> ${fmt(oral.ptn,1)}g (${pPtn}% • ${fmt(oral.ptn / wRef, 2)} g/kg)</span>
+        <span><strong>LIP:</strong> ${fmt(oral.lip,1)}g (${pLip}%)</span>
+      `;
+      document.getElementById('ent-flush-schedule').textContent = ent.flush.vol > 0 ? `${ent.flush.count}× de ${ent.flush.vol} mL (${fmt(ent.flush.totalMl)} mL/dia) • Horários: ${ent.flush.times.join(' • ')}` : 'Sem água de lavagem configurada';
+      const rateTxt = state.enteral.mode === 'continuous'
+        ? `Vazão: <strong>${fmt(ent.volMl / Math.max(1, parseFloat(state.enteral.hours) || 20), 1)} mL/h</strong> (${state.enteral.hours}h/dia)`
+        : `Etapas: <strong>${state.enteral.stages}× de ${fmt(ent.volMl / Math.max(1, parseFloat(state.enteral.stages) || 6))} mL</strong>`;
+      document.getElementById('ent-summary-box').innerHTML = `<strong>${fmt(ent.kcal)} kcal</strong> • <strong>${fmt(ent.ptn,1)} g PTN</strong> • Água livre: <strong>${fmt(ent.freeWater)} mL</strong> • Água total: <strong>${fmt(ent.totalWater)} mL</strong><br/>${rateTxt}`;
+
+      renderOralItems();
+      renderEnteralItems();
+      updateAntroCalculations();
+      updateAnamAutoSummary();
+      updateActivePatientBanner();
+      syncActivePatientRecord();
+      persistState();
+    }
+
+    /* ==================== ORAL ==================== */
+    function renderFoodSearchList() {
+      const q = (document.getElementById('food-search').value || '').toLowerCase();
+      const list = state.foods.filter(f => !q || f.name.toLowerCase().includes(q));
+      document.getElementById('food-search-list').innerHTML = list.map(f => `
+        <div class="border border-studio-border rounded-xl p-2.5 flex items-center justify-between gap-2 bg-white">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${f.name} <span class="text-[9px] font-semibold text-studio-emerald bg-studio-emeraldSoft px-1.5 py-0.5 rounded">${f.src}</span></div>
+            <div class="text-[10px] text-slate-500">${f.kcal} kcal / 100g • 1 ${f.unitLabel} = ${f.unitG}g</div>
+          </div>
+          <button onclick="addOralItem('${f.id}')" class="px-2.5 py-1 rounded-lg bg-studio-emerald text-white text-[11px] font-semibold shrink-0">+ Add</button>
+        </div>
+      `).join('');
+    }
+    function addOralItem(id) {
+      const f = state.foods.find(x => x.id === id);
+      if (!f) return;
+      state.oralItems.push({ foodId:id, grams:f.unitG, mode:'unit', qty:1, meal:'Almoço' });
+      saveAndRecalc();
+    }
+    function removeOralItem(i) { state.oralItems.splice(i, 1); saveAndRecalc(); }
+    function updateOralItem(i, key, val) {
+      const it = state.oralItems[i];
+      const f = state.foods.find(x => x.id === it.foodId);
+      if (!f) return;
+      it[key] = val;
+      if (key === 'mode') {
+        if (val === 'unit') it.qty = Math.max(0.5, Math.round((it.grams / f.unitG) * 2) / 2);
+        else it.grams = Math.round((parseFloat(it.qty) || 1) * f.unitG);
+      } else if (key === 'qty') {
+        it.grams = Math.round((parseFloat(val) || 0) * f.unitG);
+      }
+      saveAndRecalc();
+    }
+    function renderOralItems() {
+      document.getElementById('oral-items-list').innerHTML = state.oralItems.length ? state.oralItems.map((it, i) => {
+        const f = state.foods.find(x => x.id === it.foodId);
+        if (!f) return '';
+        const mode = it.mode || 'g';
+        const qtyVal = it.qty !== undefined ? it.qty : Math.round((it.grams / f.unitG) * 2) / 2;
+        return `<div class="border border-studio-border rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <strong>${f.name}</strong>
+            <div class="text-[10px] text-slate-500">${fmt(f.kcal * it.grams / 100)} kcal • ${fmt(f.ptn * it.grams / 100,1)}g PTN • (${it.grams} g)</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select onchange="updateOralItem(${i}, 'meal', this.value)" class="border border-studio-border rounded-lg px-1.5 py-1 text-[11px]">
+              ${['Café da manhã','Colação','Almoço','Lanche','Jantar','Ceia'].map(m => `<option ${it.meal === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+            <select onchange="updateOralItem(${i}, 'mode', this.value)" class="border border-studio-border rounded-lg px-1.5 py-1 text-[11px] bg-studio-bg">
+              <option value="unit" ${mode === 'unit' ? 'selected' : ''}>${f.unitLabel}</option>
+              <option value="g" ${mode === 'g' ? 'selected' : ''}>gramas</option>
+            </select>
+            ${mode === 'unit'
+              ? `<input type="number" step="0.5" value="${qtyVal}" onchange="updateOralItem(${i}, 'qty', this.value)" class="w-16 border border-studio-border rounded-lg px-1.5 py-1 text-[11px] text-right" />`
+              : `<input type="number" value="${it.grams}" onchange="updateOralItem(${i}, 'grams', this.value)" class="w-16 border border-studio-border rounded-lg px-1.5 py-1 text-[11px] text-right" />`
+            }
+            <button onclick="removeOralItem(${i})" class="text-slate-400 hover:text-rose-600 px-1">✕</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">Nenhum alimento adicionado.</div>`;
+    }
+
+    /* ==================== HOSPITALAR ==================== */
+    function initHospitalUI() {
+      document.getElementById('hosp-restrictions-box').innerHTML = HOSP_RESTRICTIONS.map(r => {
+        const active = (state.hospital.restrictions || []).includes(r);
+        return `<button onclick="toggleHospRest('${r}')" class="text-[11px] font-semibold px-3 py-1 rounded-full border ${active ? 'bg-studio-emerald text-white border-studio-emerald' : 'bg-white text-slate-600 border-studio-border'}">${r}</button>`;
+      }).join('');
+    }
+    function toggleHospRest(r) {
+      if (!state.hospital.restrictions) state.hospital.restrictions = [];
+      const idx = state.hospital.restrictions.indexOf(r);
+      if (idx >= 0) state.hospital.restrictions.splice(idx, 1);
+      else state.hospital.restrictions.push(r);
+      initHospitalUI();
+      saveAndRecalc();
+    }
+
+    /* ==================== ENTERAL ==================== */
+    function renderEnteralCatalog() {
+      const q = (document.getElementById('ent-search').value || '').toLowerCase();
+      const list = state.formulas.filter(f => !q || f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q));
+      document.getElementById('ent-catalog-list').innerHTML = list.map(f => `
+        <div class="border border-studio-border rounded-xl p-2.5 flex items-center justify-between gap-2 bg-white">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${f.name}</div>
+            <div class="text-[10px] text-slate-500">${f.brand} • ${f.pres} • ${f.kcal} kcal/100${f.unit}</div>
+          </div>
+          <button onclick="addEnteralItem('${f.id}')" class="px-2.5 py-1 rounded-lg bg-studio-emerald text-white text-[11px] font-semibold shrink-0">+ Add</button>
+        </div>
+      `).join('');
+    }
+    function addEnteralItem(id) {
+      const f = state.formulas.find(x => x.id === id);
+      if (!f) return;
+      state.enteral.items.push({ formulaId:id, qty: f.unit === 'mL' ? 1000 : 15 });
+      saveAndRecalc();
+    }
+    function removeEnteralItem(i) { state.enteral.items.splice(i, 1); saveAndRecalc(); }
+    function updateEnteralItem(i, val) { state.enteral.items[i].qty = val; saveAndRecalc(); }
+    function renderEnteralItems() {
+      document.getElementById('ent-items-list').innerHTML = state.enteral.items.length ? state.enteral.items.map((it, i) => {
+        const f = state.formulas.find(x => x.id === it.formulaId);
+        if (!f) return '';
+        return `<div class="border border-studio-border rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+          <div><strong>${f.name}</strong><div class="text-[10px] text-slate-500">${f.pres}</div></div>
+          <div class="flex items-center gap-1.5">
+            <input type="number" value="${it.qty}" onchange="updateEnteralItem(${i}, this.value)" class="w-20 border border-studio-border rounded-lg px-2 py-1 text-[11px] text-right" />
+            <span class="text-[10px] text-slate-500">${f.unit}/dia</span>
+            <button onclick="removeEnteralItem(${i})" class="text-slate-400 hover:text-rose-600 px-1">✕</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="border border-dashed border-slate-300 rounded-xl p-4 text-center text-xs text-slate-400">Nenhuma fórmula/módulo selecionado.</div>`;
+    }
+
+    /* ==================== PATIENTS & TIMELINE ==================== */
+    function snapshotCurrentPatient() {
+      return {
+        id: state.activePatientId || ('pat_' + Date.now()),
+        updatedAt: new Date().toLocaleDateString('pt-BR'),
+        profile: state.profile,
+        patient: JSON.parse(JSON.stringify(state.patient)),
+        anamnesis: JSON.parse(JSON.stringify(state.anamnesis)),
+        screening: JSON.parse(JSON.stringify(state.screening || { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' })),
+        anthropometry: JSON.parse(JSON.stringify(state.anthropometry)),
+        exams: JSON.parse(JSON.stringify(state.exams)),
+        timeline: JSON.parse(JSON.stringify(state.timeline || [])),
+        calc: JSON.parse(JSON.stringify(state.calc)),
+        oralItems: JSON.parse(JSON.stringify(state.oralItems)),
+        hospital: JSON.parse(JSON.stringify(state.hospital)),
+        enteral: JSON.parse(JSON.stringify(state.enteral))
+      };
+    }
+
+    function syncActivePatientRecord() {
+      if (!state.patientsList) state.patientsList = [];
+      if (!state.activePatientId) state.activePatientId = 'pat_' + Date.now();
+      const snap = snapshotCurrentPatient();
+      const idx = state.patientsList.findIndex(p => p.id === state.activePatientId);
+      if (idx >= 0) state.patientsList[idx] = snap;
+      else if (state.patient.name) state.patientsList.unshift(snap);
+    }
+
+    function createNewPatient() {
+      syncActivePatientRecord();
+      state.activePatientId = 'pat_' + Date.now();
+      state.patient = { name:'', sex:'F', dob:'', age:35, bed:'', weight:70, weightAdj:'', height:165, notes:'', neoIgW:'', neoIgD:'', neoPn:'', neoPc:'', gesWeightPre:'', gesWeek:'', gesExtra:0 };
+      state.anamnesis = { allergies:'', route:'Via Oral (VO)', complaint:'', hpp:'', hf:'', meds:'', supps:'', sleep:'', water:'', bristol:'', bowelFreq:'', activity:'', habits:'', symptoms:'', aversions:'', preferences:'', prep:'', chewing:'', r24h:'', dum:'', dpp:'', gesTrim:'', gesGpa:'', gesGain:'', gesExams:'', gesInfo:'', gesNotes:'', delivery:'', feeding:'', pedMilestones:'', pedCurve:'', pedFort:'', diuresis:'', pedNotes:'', admission:'', fasting:'', screening:'', critBh:'', critDva:'', critVm:'', gi:'', conduct:'' };
+      state.screening = { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' };
+      state.anthropometry = { weightUsual:'', lossPeriod:'1m', waist:'', hip:'', arm:'', calf:'', dct:'', dcb:'', dcse:'', dcsi:'', fat:'', lean:'', phase:'', pedGain:'', history:[] };
+      state.exams = { selected:[], justification:'', results:{} };
+      state.timeline = [];
+      state.oralItems = [];
+      state.hospital = { consistency:'', meals:'6 refeições/dia (3/3h)', restrictions:[], notes:'' };
+      state.enteral = { mode:'continuous', hours:20, stages:6, flushVol:50, flushInterval:'6', flushStart:'06:00', route:'SNE (posição gástrica)', items:[] };
+      syncInputsFromState();
+      updateConditionalBlocks();
+      initHospitalUI();
+      renderExamsUI();
+      renderWeightChart();
+      saveAndRecalc();
+      switchTab('paciente');
+      showToast('Novo paciente iniciado!');
+    }
+
+    function loadPatientById(id) {
+      syncActivePatientRecord();
+      const found = state.patientsList.find(p => p.id === id);
+      if (!found) return;
+      state.activePatientId = found.id;
+      state.profile = found.profile || 'adulto';
+      state.patient = JSON.parse(JSON.stringify(found.patient));
+      state.anamnesis = JSON.parse(JSON.stringify(found.anamnesis || {}));
+      state.anthropometry = JSON.parse(JSON.stringify(found.anthropometry || { history:[] }));
+      state.exams = JSON.parse(JSON.stringify(found.exams || { selected:[], justification:'', results:{} }));
+      state.timeline = JSON.parse(JSON.stringify(found.timeline || []));
+      state.calc = JSON.parse(JSON.stringify(found.calc));
+      state.oralItems = JSON.parse(JSON.stringify(found.oralItems || []));
+      state.hospital = JSON.parse(JSON.stringify(found.hospital || {}));
+      state.enteral = JSON.parse(JSON.stringify(found.enteral || {}));
+      syncInputsFromState();
+      updateConditionalBlocks();
+      initHospitalUI();
+      renderExamsUI();
+      renderWeightChart();
+      saveAndRecalc();
+      renderPatientsDashboard();
+      showToast(`Paciente ${state.patient.name || 'carregado'}!`);
+    }
+
+    function cloneActivePatient() {
+      syncActivePatientRecord();
+      const clone = snapshotCurrentPatient();
+      clone.id = 'pat_' + Date.now();
+      clone.patient.name = (clone.patient.name || 'Paciente') + ' (Retorno)';
+      state.patientsList.unshift(clone);
+      loadPatientById(clone.id);
+      showToast('Atendimento clonado para retorno!');
+    }
+
+    function saveEvolutionSnapshot(label = 'Evolução registrada') {
+      if (!state.timeline) state.timeline = [];
+      const t = computeTargets();
+      const autoSummary = buildAnamAutoSummaryText();
+      state.timeline.unshift({
+        id: 'ev_' + Date.now(),
+        date: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }),
+        label,
+        weight: state.patient.weight || '—',
+        route: state.anamnesis.route || 'Via Oral (VO)',
+        goal: `${Math.round(t.goalKcal)} kcal • ${fmt(t.goalPtn,1)}g PTN`,
+        note: [state.anamnesis.conduct || state.patient.notes || '', autoSummary].filter(Boolean).join(' | ')
+      });
+      syncActivePatientRecord();
+      persistState();
+      renderPatientsDashboard();
+      showToast('Evolução salva na linha do tempo!');
+    }
+
+    function updateActivePatientBanner() {
+      const nameEl = document.getElementById('ap-name');
+      if (!nameEl) return;
+      const labels = { adulto:'Adulto / Idoso', gestante:'Gestante', pediatria:'Pediatria', neonatologia:'Neonatologia / Prematuro', critico:'Crítico / Hospitalar' };
+      nameEl.textContent = state.patient.name || 'Paciente sem nome';
+      const profEl = document.getElementById('ap-profile-badge');
+      if (profEl) profEl.textContent = labels[state.profile] || 'Adulto / Idoso';
+      const routeEl = document.getElementById('ap-route');
+      if (routeEl) routeEl.textContent = (state.anamnesis && state.anamnesis.route) || 'Via Oral (VO)';
+      const algEl = document.getElementById('ap-allergies');
+      if (algEl) algEl.textContent = (state.anamnesis && state.anamnesis.allergies) || 'Nenhuma registrada';
+    }
+
+    function renderPatientsDashboard() {
+      const listEl = document.getElementById('pat-list-container');
+      const tlEl = document.getElementById('pat-timeline-container');
+      if (!listEl || !tlEl) return;
+
+      const q = (document.getElementById('pat-search')?.value || '').toLowerCase();
+      const filter = document.getElementById('pat-filter')?.value || '';
+      const labels = { adulto:'Adulto / Idoso', gestante:'Gestante', pediatria:'Pediatria', neonatologia:'Neonatologia', critico:'Crítico' };
+
+      const items = (state.patientsList || []).filter(p => {
+        const name = (p.patient?.name || '').toLowerCase();
+        const bed = (p.patient?.bed || '').toLowerCase();
+        return (!q || name.includes(q) || bed.includes(q)) && (!filter || p.profile === filter);
+      });
+
+      listEl.innerHTML = items.length ? items.map(p => {
+        const isActive = p.id === state.activePatientId;
+        return `<div class="border ${isActive ? 'border-studio-emerald bg-studio-emeraldSoft/40' : 'border-studio-border bg-white'} rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${p.patient?.name || 'Sem nome'} ${isActive ? '<span class="text-[9px] font-bold text-studio-emerald bg-white border border-studio-emerald/30 px-1.5 py-0.5 rounded ml-1">ATIVO</span>' : ''}</div>
+            <div class="text-[10px] text-slate-500">${labels[p.profile] || 'Adulto'} ${p.patient?.bed ? `• ${p.patient.bed}` : ''} • Atualizado ${p.updatedAt || '—'}</div>
+          </div>
+          <button onclick="loadPatientById('${p.id}')" class="px-2.5 py-1 rounded-lg ${isActive ? 'bg-studio-emerald text-white' : 'border border-studio-border text-slate-700 hover:bg-slate-50'} text-[11px] font-semibold shrink-0">${isActive ? 'Aberto' : 'Abrir'}</button>
+        </div>`;
+      }).join('') : `<div class="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">Nenhum paciente encontrado. Preencha um nome em <strong>Paciente & Metas</strong> para salvar automaticamente.</div>`;
+
+      const tl = state.timeline || [];
+      tlEl.innerHTML = tl.length ? tl.map(ev => `
+        <div class="border-l-2 border-studio-emerald pl-3 py-1 space-y-0.5 text-xs">
+          <div class="flex justify-between gap-2"><strong class="text-slate-800">${ev.label || 'Evolução'}</strong><span class="text-[10px] text-slate-400">${ev.date || ''}</span></div>
+          <div class="text-[10px] text-slate-500">Peso: ${ev.weight} kg • ${ev.route} • Meta: ${ev.goal}</div>
+          ${ev.note ? `<div class="text-[11px] text-slate-600">${ev.note}</div>` : ''}
+        </div>
+      `).join('') : `<div class="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">Nenhuma evolução registrada ainda.</div>`;
+    }
+    /* ==================== SCREENING (TRIAGEM) ==================== */
+    const SCREENING_TOOLS = {
+      nrs2002: {
+        title: 'NRS-2002 (Adulto Hospitalar)',
+        items: [
+          { id:'nrs_imc', text:'IMC < 20,5 kg/m²', pts:1 },
+          { id:'nrs_loss', text:'Perda de peso nos últimos 3 meses', pts:1 },
+          { id:'nrs_intake', text:'Redução da ingestão alimentar na última semana', pts:1 },
+          { id:'nrs_severe', text:'Paciente gravemente enfermo (ex.: UTI)', pts:2 },
+          { id:'nrs_age', text:'Idade ≥ 70 anos (+1 ponto adicional)', pts:1 }
+        ],
+        classify: (s) => s >= 3 ? { label:'Risco Nutricional (≥3)', cls:'bg-rose-100 text-rose-800', desc:'Indica necessidade de avaliação nutricional completa e plano terapêutico.' } : { label:'Sem risco atual (<3)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Reavaliar semanalmente durante a internação.' }
+      },
+      must: {
+        title: 'MUST (Adulto Ambulatorial / Hospitalar)',
+        items: [
+          { id:'must_bmi', text:'IMC < 20,0 kg/m² (+1) ou < 18,5 (+2)', pts:1 },
+          { id:'must_loss', text:'Perda de peso não intencional ≥ 5% em 3–6 meses', pts:1 },
+          { id:'must_acute', text:'Doença aguda e provável ausência de ingestão por > 5 dias', pts:2 }
+        ],
+        classify: (s) => s >= 2 ? { label:'Alto Risco (≥2)', cls:'bg-rose-100 text-rose-800', desc:'Encaminhar/iniciar intervenção nutricional imediata.' } : (s === 1 ? { label:'Médio Risco (1)', cls:'bg-amber-100 text-amber-800', desc:'Monitorar ingestão alimentar e reavaliar.' } : { label:'Baixo Risco (0)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Cuidado de rotina e acompanhamento periódico.' })
+      },
+      mnasf: {
+        title: 'MNA-SF (Idoso)',
+        items: [
+          { id:'mna_intake', text:'Queda acentuada da ingestão alimentar (últimos 3 meses)', pts:2 },
+          { id:'mna_loss', text:'Perda de peso > 3 kg (últimos 3 meses)', pts:2 },
+          { id:'mna_mob', text:'Restrição de mobilidade (acamado ou cadeirante)', pts:2 },
+          { id:'mna_stress', text:'Estresse psicológico ou doença aguda recente', pts:1 },
+          { id:'mna_neuro', text:'Demência ou depressão grave', pts:2 }
+        ],
+        classify: (s) => s >= 4 ? { label:'Risco / Desnutrição', cls:'bg-rose-100 text-rose-800', desc:'Realizar MNA completa e intervenção precoce.' } : (s >= 2 ? { label:'Risco de Desnutrição', cls:'bg-amber-100 text-amber-800', desc:'Monitorar peso e reforçar aporte proteico-calórico.' } : { label:'Estado Nutricional Normal', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Manter acompanhamento de rotina.' })
+      },
+      strongkids: {
+        title: 'STRONGkids (Pediatria)',
+        items: [
+          { id:'sk_eval', text:'Avaliação clínica subjetiva (baixo tecido adiposo/muscular)', pts:1 },
+          { id:'sk_disease', text:'Doença de alto risco ou cirurgia de grande porte', pts:2 },
+          { id:'sk_intake', text:'Perda GI, diarreia, vômito ou baixa aceitação alimentar', pts:1 },
+          { id:'sk_loss', text:'Perda de peso ou não ganho ponderal recente', pts:1 }
+        ],
+        classify: (s) => s >= 4 ? { label:'Alto Risco (4–5)', cls:'bg-rose-100 text-rose-800', desc:'Iniciar plano nutricional imediato e monitorar diariamente.' } : (s >= 1 ? { label:'Risco Moderado (1–3)', cls:'bg-amber-100 text-amber-800', desc:'Avaliar necessidade de intervenção nutricional e reavaliar em 72h.' } : { label:'Baixo Risco (0)', cls:'bg-studio-emeraldSoft text-studio-emerald', desc:'Reavaliar peso e triagem semanalmente.' })
+      }
+    };
+
+    function changeScreeningTool() {
+      if (!state.screening) state.screening = { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' };
+      state.screening.tool = document.getElementById('tri-tool').value;
+      renderScreeningUI();
+    }
+
+    function toggleScreeningCheck(id) {
+      if (!state.screening.checks) state.screening.checks = {};
+      state.screening.checks[id] = !state.screening.checks[id];
+      renderScreeningUI();
+    }
+
+    function renderScreeningUI() {
+      const box = document.getElementById('tri-questions-box');
+      if (!box) return;
+      if (!state.screening) state.screening = { tool:'nrs2002', checks:{}, score:0, label:'Sem triagem aplicada', summary:'' };
+      const toolKey = state.screening.tool || 'nrs2002';
+      const toolSel = document.getElementById('tri-tool');
+      if (toolSel) toolSel.value = toolKey;
+      const def = SCREENING_TOOLS[toolKey] || SCREENING_TOOLS.nrs2002;
+      let score = 0;
+      box.innerHTML = def.items.map(it => {
+        const checked = Boolean(state.screening.checks && state.screening.checks[it.id]);
+        if (checked) score += it.pts;
+        return `<label class="flex items-start gap-2.5 border ${checked ? 'border-studio-emerald bg-studio-emeraldSoft/40' : 'border-studio-border bg-white'} rounded-xl p-3 text-xs cursor-pointer">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleScreeningCheck('${it.id}')" class="mt-0.5 accent-[#0F5C4D]" />
+          <span class="flex-1 text-slate-800">${it.text}</span>
+          <span class="text-[10px] font-bold text-slate-500">+${it.pts} pt</span>
+        </label>`;
+      }).join('');
+      const cls = def.classify(score);
+      state.screening.score = score;
+      state.screening.label = cls.label;
+      state.screening.summary = `${def.title}: ${score} pts — ${cls.label}`;
+      document.getElementById('tri-score-label').textContent = `Pontuação: ${score} pts`;
+      document.getElementById('tri-score-desc').textContent = cls.desc;
+      const badge = document.getElementById('tri-result-badge');
+      badge.textContent = cls.label;
+      badge.className = `text-xs font-bold px-3 py-1.5 rounded-full ${cls.cls}`;
+      updateAnamAutoSummary();
+      persistState();
+    }
+
+    function saveScreeningToAnamnesis() {
+      renderScreeningUI();
+      if (!state.anamnesis) state.anamnesis = {};
+      state.anamnesis.screening = state.screening.summary;
+      const scrEl = document.getElementById('anam-screening');
+      if (scrEl) scrEl.value = state.screening.summary;
+      updateAnamAutoSummary();
+      syncActivePatientRecord();
+      persistState();
+      showToast('Triagem sincronizada com a Anamnese e o Prontuário!');
+    }
+
+    function buildAnamAutoSummaryText() {
+      const parts = [];
+      if (state.screening && state.screening.summary) parts.push(`Triagem: ${state.screening.summary}`);
+      const w = parseFloat(state.patient.weight) || 0, hCm = parseFloat(state.patient.height) || 0;
+      const imc = (w > 0 && hCm > 0) ? fmt(w / ((hCm / 100) ** 2), 1) : '';
+      if (w > 0) parts.push(`Peso ${fmt(w,1)} kg${imc ? ` • IMC ${imc} kg/m²` : ''}`);
+      if (state.anthropometry && state.anthropometry.waist) parts.push(`Cintura ${state.anthropometry.waist} cm`);
+      if (state.anthropometry && state.anthropometry.calf) parts.push(`CP ${state.anthropometry.calf} cm`);
+      if (state.anamnesis && state.anamnesis.pedCurve) parts.push(`Curva: ${state.anamnesis.pedCurve}`);
+      return parts.join(' | ');
+    }
+
+    function updateAnamAutoSummary() {
+      const el = document.getElementById('anam-auto-summary');
+      if (!el) return;
+      const txt = buildAnamAutoSummaryText();
+      el.textContent = txt || 'Preencha Triagem Nutricional ou Antropometria para ver o resumo automático aqui.';
+    }
+
+    /* ==================== ANTHROPOMETRY ==================== */
+    function updateAntroCalculations() {
+      const w = parseFloat(state.patient.weight) || 0;
+      const wu = parseFloat(state.anthropometry.weightUsual) || 0;
+      const out = document.getElementById('ant-loss-out'), badge = document.getElementById('ant-loss-badge');
+      if (w > 0 && wu > 0 && wu > w) {
+        const pct = ((wu - w) / wu) * 100;
+        out.textContent = `${fmt(wu - w, 1)} kg (${fmt(pct, 1)}%)`;
+        const p = state.anthropometry.lossPeriod;
+        const grave = (p === '1m' && pct > 5) || (p === '3m' && pct > 7.5) || (p === '6m' && pct > 10);
+        badge.textContent = grave ? 'Perda Grave' : 'Moderada';
+        badge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-full ${grave ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
+      } else {
+        out.textContent = '—'; badge.textContent = 'Sem perda'; badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+      const waist = parseFloat(state.anthropometry.waist) || 0, hip = parseFloat(state.anthropometry.hip) || 0;
+      document.getElementById('ant-rcq').textContent = (waist > 0 && hip > 0) ? fmt(waist / hip, 2) : '—';
+      updateGrowthCurves();
+    }
+
+    function computeGrowthInterpretation() {
+      const isNeo = state.profile === 'neonatologia';
+      const isPed = state.profile === 'pediatria' || isNeo;
+      if (!isPed) return null;
+
+      const w = parseFloat(state.patient.weight) || 0;
+      const hCm = parseFloat(state.patient.height) || 0;
+      const hM = hCm / 100;
+      const pc = parseFloat(state.patient.neoPc) || 0;
+      const ageY = parseFloat(state.patient.age) || 0;
+      const igW = parseInt(state.patient.neoIgW, 10) || 0;
+      const igD = parseInt(state.patient.neoIgD, 10) || 0;
+      const isMale = state.patient.sex === 'M';
+
+      // Cálculo LMS oficial: z = ((X / M)^L - 1) / (L * S)
+      const calcLMS = (x, L, M, S) => {
+        if (!x || !M || !S) return 0;
+        if (Math.abs(L) < 1e-6) return Math.log(x / M) / S;
+        return (Math.pow(x / M, L) - 1) / (L * S);
+      };
+
+      // Pontos de referência LMS compactos (expansíveis com as tabelas completas OMS / Intergrowth-21st)
+      const igLms = (w) => {
+        const clamped = Math.max(24, Math.min(42, w || 34));
+        const t = (clamped - 24) / 18;
+        return {
+          weight: { L: 0.25, M: 0.65 + t * (isMale ? 2.75 : 2.65), S: 0.145 },
+          length: { L: 1.0, M: 32.5 + t * (isMale ? 17.5 : 17.0), S: 0.048 },
+          pc:     { L: 1.0, M: 22.8 + t * (isMale ? 11.7 : 11.2), S: 0.042 }
+        };
+      };
+
+      const whoLms = (years) => {
+        const y = Math.max(0, Math.min(10, years));
+        return {
+          weight: { L: 0.15, M: (isMale ? 3.3 : 3.2) + (y <= 1 ? y * 6.3 : 6.3 + (y - 1) * 2.2), S: 0.13 },
+          length: { L: 1.0,  M: (isMale ? 49.9 : 49.1) + (y <= 1 ? y * 25.8 : 25.8 + (y - 1) * 6.2), S: 0.042 },
+          imc:    { L: -0.35, M: (y <= 1 ? 16.5 : 15.8 + (y > 5 ? (y - 5) * 0.2 : 0)), S: 0.095 },
+          pc:     { L: 1.0,  M: (isMale ? 34.5 : 33.9) + Math.min(y, 3) * 3.8 + (y > 3 ? 1.5 : 0), S: 0.032 }
+        };
+      };
+
+      const classifyZ = (z) => {
+        if (z < -3) return { label: 'Muito baixo (<-3 DP)', cls: 'bg-rose-100 text-rose-800' };
+        if (z < -2) return { label: 'Baixo (-3 a -2 DP)', cls: 'bg-amber-100 text-amber-800' };
+        if (z <= 1) return { label: 'Adequado (-2 a +1 DP)', cls: 'bg-studio-emeraldSoft text-studio-emerald' };
+        if (z <= 2) return { label: 'Risco / Elevado (+1 a +2 DP)', cls: 'bg-amber-100 text-amber-800' };
+        return { label: 'Elevado (>+2 DP)', cls: 'bg-rose-100 text-rose-800' };
+      };
+
+      const ref = (isNeo && igW > 0) ? igLms(igW + igD / 7) : whoLms(ageY);
+      const refLabel = isNeo && igW > 0 ? `Intergrowth-21st LMS (IG ${igW}s${igD}d)` : 'OMS LMS';
+      const items = [];
+
+      if (w > 0) {
+        const zW = calcLMS(w, ref.weight.L, ref.weight.M, ref.weight.S);
+        items.push({ code: 'P/I', title: 'Peso / Idade', value: `${fmt(w, 2)} kg`, z: fmt(zW, 2), ...classifyZ(zW) });
+      }
+      if (hCm > 0) {
+        const zH = calcLMS(hCm, ref.length.L, ref.length.M, ref.length.S);
+        items.push({ code: 'E/I', title: 'Estatura / Idade', value: `${fmt(hCm, 1)} cm`, z: fmt(zH, 2), ...classifyZ(zH) });
+      }
+      if (w > 0 && hM > 0) {
+        const imc = w / (hM * hM);
+        const zImc = isNeo ? ((imc - 11.5) / 1.8) : calcLMS(imc, ref.imc.L, ref.imc.M, ref.imc.S);
+        items.push({ code: 'IMC/I', title: 'IMC / Idade', value: `${fmt(imc, 1)} kg/m²`, z: fmt(zImc, 2), ...classifyZ(zImc) });
+      }
+      if (pc > 0) {
+        const zPc = calcLMS(pc, ref.pc.L, ref.pc.M, ref.pc.S);
+        items.push({ code: 'PC/I', title: 'Perímetro Cefálico', value: `${fmt(pc, 1)} cm`, z: fmt(zPc, 2), ...classifyZ(zPc) });
+      }
+
+      return { refLabel, items };
+    }
+
+    function updateGrowthCurves() {
+      const card = document.getElementById('ant-growth-card');
+      const grid = document.getElementById('ant-growth-grid');
+      const sub = document.getElementById('ant-growth-subtitle');
+      if (!card || !grid) return;
+
+      const data = computeGrowthInterpretation();
+      if (!data) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      if (sub) sub.textContent = `Referência: ${data.refLabel}`;
+      grid.innerHTML = data.items.length
+        ? data.items.map(it => `
+            <div class="border border-studio-border rounded-xl p-2.5 bg-white flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800">${it.code} • ${it.title}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${it.cls}">${it.label}</span>
+              </div>
+              <div class="text-[11px] text-slate-600">${it.value} • z-score est.: <strong>${it.z}</strong></div>
+            </div>
+          `).join('')
+        : `<div class="sm:col-span-2 text-xs text-slate-400 italic">Preencha Peso, Altura/Comprimento ou PC em <strong>Paciente & Metas</strong> para gerar a interpretação.</div>`;
+    }
+
+    function sendGrowthToAnamnesis() {
+      const data = computeGrowthInterpretation();
+      if (!data || !data.items.length) return showToast('Preencha peso e estatura em Paciente & Metas primeiro.');
+      const summary = `${data.refLabel}: ` + data.items.map(it => `${it.code} ${it.value} (z≈${it.z} — ${it.label})`).join(' | ');
+      const el = document.getElementById('anam-ped-curve');
+      if (el) el.value = summary;
+      state.anamnesis.pedCurve = summary;
+      syncActivePatientRecord();
+      persistState();
+      showToast('Curva de crescimento enviada para Anamnese & PDF!');
+    }
+
+    function recordWeightMeasurement() {
+      const w = parseFloat(state.patient.weight) || 0;
+      if (w <= 0) return showToast('Informe o peso atual em Paciente & Metas.');
+      if (!state.anthropometry.history) state.anthropometry.history = [];
+      state.anthropometry.history.push({ date: new Date().toLocaleDateString('pt-BR'), weight: w });
+      syncActivePatientRecord();
+      persistState();
+      renderWeightChart();
+      showToast('Peso registrado na curva!');
+    }
+
+    function renderWeightChart() {
+      const hist = (state.anthropometry && state.anthropometry.history) || [];
+      const box = document.getElementById('ant-chart-container');
+      const list = document.getElementById('ant-history-list');
+      if (!box || !list) return;
+      list.innerHTML = hist.slice().reverse().map(h => `<div class="py-1.5 flex justify-between"><span class="text-slate-500">${h.date}</span><strong class="text-slate-800">${fmt(h.weight, 1)} kg</strong></div>`).join('') || `<div class="py-2 text-center text-slate-400">Sem medições ainda.</div>`;
+      if (hist.length < 2) {
+        box.innerHTML = `<div class="text-center text-xs text-slate-400">Registre pelo menos <strong>2 medições</strong> para gerar o gráfico.</div>`;
+        return;
+      }
+      const vals = hist.map(h => h.weight);
+      const min = Math.min(...vals) - 1, max = Math.max(...vals) + 1;
+      const W = 320, H = 160, pad = 24;
+      const pts = hist.map((h, i) => ({
+        x: pad + (i / (hist.length - 1)) * (W - pad * 2),
+        y: H - pad - ((h.weight - min) / Math.max(0.1, max - min)) * (H - pad * 2),
+        ...h
+      }));
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
+        <polyline fill="none" stroke="#0F5C4D" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" />
+        ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#C97B4B" /><text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" fill="#334155" font-weight="600">${fmt(p.weight,1)}</text><text x="${p.x}" y="${H - 6}" text-anchor="middle" font-size="8" fill="#64748B">${p.date.slice(0,5)}</text>`).join('')}
+      </svg>`;
+    }
+
+    /* ==================== EXAMS ==================== */
+    function renderExamsUI() {
+      document.getElementById('exam-packages-bar').innerHTML = Object.keys(EXAM_PACKAGES).map(pkg => `
+        <button onclick="applyExamPackage('${pkg}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-studio-emerald/25 bg-studio-emeraldSoft text-studio-emerald hover:bg-studio-emerald hover:text-white transition">+ ${pkg}</button>
+      `).join('');
+      renderSelectedExams();
+      renderExamResults();
+    }
+    function applyExamPackage(pkg) {
+      if (!state.exams) state.exams = { selected:[], justification:'', results:{} };
+      EXAM_PACKAGES[pkg].forEach(ex => { if (!state.exams.selected.includes(ex)) state.exams.selected.push(ex); });
+      persistState();
+      renderSelectedExams();
+      showToast(`Pacote "${pkg}" adicionado!`);
+    }
+    function addCustomExam() {
+      const inp = document.getElementById('exam-custom-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      if (!state.exams.selected.includes(v)) state.exams.selected.push(v);
+      inp.value = '';
+      persistState();
+      renderSelectedExams();
+    }
+    function removeSelectedExam(idx) { state.exams.selected.splice(idx, 1); persistState(); renderSelectedExams(); }
+    function renderSelectedExams() {
+      const sel = (state.exams && state.exams.selected) || [];
+      document.getElementById('exam-selected-list').innerHTML = sel.length ? sel.map((ex, i) => `
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-white border border-studio-border rounded-lg px-2.5 py-1 text-slate-800">${ex} <button onclick="removeSelectedExam(${i})" class="text-slate-400 hover:text-rose-600">✕</button></span>
+      `).join('') : `<span class="text-xs text-slate-400 italic">Nenhum exame selecionado.</span>`;
+    }
+    function updateExamResult(key, val) {
+      if (!state.exams.results) state.exams.results = {};
+      state.exams.results[key] = val;
+      persistState();
+      renderExamResults();
+    }
+    function renderExamResults() {
+      const res = (state.exams && state.exams.results) || {};
+      document.getElementById('exam-results-list').innerHTML = EXAM_REFS.map(r => {
+        const val = res[r.key] ?? '';
+        const num = parseFloat(val);
+        const out = val !== '' && !isNaN(num) && (num < r.min || num > r.max);
+        return `<div class="flex items-center justify-between gap-2 border ${out ? 'border-rose-300 bg-rose-50/70' : 'border-studio-border bg-white'} rounded-xl px-3 py-2 text-xs">
+          <div><div class="font-semibold text-slate-800">${r.label}</div><div class="text-[10px] text-slate-400">Ref.: ${r.min}–${r.max} ${r.unit}</div></div>
+          <div class="flex items-center gap-1.5">
+            <input type="number" step="0.1" value="${val}" onchange="updateExamResult('${r.key}', this.value)" placeholder="—" class="w-20 border border-studio-border rounded-lg px-2 py-1 text-xs font-semibold text-right bg-white" />
+            <span class="text-[10px] text-slate-500 w-10">${r.unit}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    /* ==================== PRINT STUDIO ==================== */
+    function setPrintTheme(theme) {
+      state.printTheme = theme;
+      const el = document.getElementById('print-sheet');
+      el.classList.remove('pdf-theme-emerald', 'pdf-theme-mono', 'pdf-theme-terra');
+      el.classList.add('pdf-theme-' + theme);
+      persistState();
+    }
+    function setPrintDensity(d) {
+      state.printDensity = d;
+      const el = document.getElementById('print-sheet');
+      el.classList.remove('pdf-density-compact', 'pdf-density-comfortable', 'pdf-density-spacious');
+      el.classList.add('pdf-density-' + d);
+      persistState();
+    }
+    function renderPrintStudio() {
+      const t = computeTargets();
+      const oral = computeOralTotals();
+      const ent = computeEnteralTotals();
+      const onlyP = document.getElementById('print-only-prescribed').checked;
+
+      const hasHosp = Boolean(state.hospital.consistency || (state.hospital.restrictions || []).length || state.hospital.notes.trim());
+      const hasOral = state.oralItems.length > 0;
+      const hasEnteral = state.enteral.items.length > 0;
+      const hasExams = ((state.exams && state.exams.selected) || []).length > 0;
+      const hasEval = Boolean(state.anamnesis.complaint || state.anamnesis.admission || state.anamnesis.conduct || state.anthropometry.waist || state.anthropometry.weightUsual);
+
+      const showHosp = document.getElementById('print-inc-hosp').checked && (!onlyP || hasHosp);
+      const showOral = document.getElementById('print-inc-oral').checked && (!onlyP || hasOral);
+      const showEnt = document.getElementById('print-inc-enteral').checked && (!onlyP || hasEnteral);
+      const showExams = document.getElementById('print-inc-exams').checked && (!onlyP || hasExams);
+      const showEval = document.getElementById('print-inc-eval').checked && (!onlyP || hasEval);
+      const showGoals = document.getElementById('print-inc-goals').checked;
+
+      let sec = 0;
+      const hospHtml = showHosp ? `<div class="page-break-inside-avoid space-y-1.5">
+        <h3 class="pdf-section-title font-display font-bold uppercase tracking-wider text-xs pb-1">${++sec}. Dieta Hospitalar Via Oral</h3>
+        <p><strong>Consistência:</strong> ${state.hospital.consistency || '—'} • <strong>Fracionamento:</strong> ${state.hospital.meals}</p>
+        ${(state.hospital.restrictions || []).length ? `<p><strong>Modificações:</strong> ${state.hospital.restrictions.join(', ')}</p>` : ''}
+        ${state.hospital.notes ? `<p><strong>Observações:</strong> ${state.hospital.notes}</p>` : ''}
+      </div>` : '';
+
+      const oralHtml = showOral ? `<div class="page-break-inside-avoid space-y-2">
+        <h3 class="pdf-section-title font-display font-bold uppercase tracking-wider text-xs pb-1">${++sec}. Prescrição Via Oral (TACO/TBCA)</h3>
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1">Refeição</th><th class="py-1">Alimento</th><th class="py-1">Quantidade</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">${state.oralItems.map(it => {
+            const f = state.foods.find(x => x.id === it.foodId);
+            if (!f) return '';
+            const qLabel = it.mode === 'unit' ? `${it.qty} ${f.unitLabel} (${it.grams} g)` : `${it.grams} g`;
+            return `<tr><td class="py-1 pr-2">${it.meal}</td><td class="py-1 pr-2 font-medium">${f.name}</td><td class="py-1">${qLabel}</td></tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>` : '';
+
+      const entHtml = showEnt ? `<div class="page-break-inside-avoid space-y-2">
+        <h3 class="pdf-section-title font-display font-bold uppercase tracking-wider text-xs pb-1">${++sec}. Terapia Nutricional Enteral / Sonda & Lactário</h3>
+        <p><strong>Via:</strong> ${state.enteral.route} • <strong>Modo:</strong> ${state.enteral.mode === 'continuous' ? `Bomba contínua (${state.enteral.hours}h/dia)` : `Etapas / Gavagem (${state.enteral.stages}×/dia)`}</p>
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1">Fórmula / Módulo</th><th class="py-1">Apresentação</th><th class="py-1">Prescrição / dia</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">${state.enteral.items.map(i => {
+            const f = state.formulas.find(x => x.id === i.formulaId);
+            return f ? `<tr><td class="py-1 pr-2 font-medium">${f.name} (${f.brand})</td><td class="py-1 pr-2">${f.pres}</td><td class="py-1">${i.qty} ${f.unit}/dia</td></tr>` : '';
+          }).join('')}</tbody>
+        </table>
+        ${ent.flush.vol > 0 ? `<div class="pdf-soft-box rounded-lg p-3 mt-2">
+          <strong>Água de lavagem / hidratação:</strong> ${ent.flush.count}× de ${ent.flush.vol} mL (${fmt(ent.flush.totalMl)} mL/dia — ${ent.flush.label})<br/>
+          <strong>Horários:</strong> ${ent.flush.times.join(' • ')}
+        </div>` : ''}
+      </div>` : '';
+
+      const examsHtml = showExams ? `<div class="page-break-inside-avoid space-y-2">
+        <h3 class="pdf-section-title font-display font-bold uppercase tracking-wider text-xs pb-1">${++sec}. Solicitação de Exames Laboratoriais</h3>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">${(state.exams.selected || []).map(ex => `<div>• ${ex}</div>`).join('')}</div>
+        ${state.exams.justification ? `<p class="text-slate-600 pt-1"><strong>Justificativa Clínica:</strong> ${state.exams.justification}</p>` : ''}
+      </div>` : '';
+
+      const evalHtml = showEval ? `<div class="page-break-inside-avoid space-y-1.5 text-xs">
+        <h3 class="pdf-section-title font-display font-bold uppercase tracking-wider text-xs pb-1">${++sec}. Resumo da Avaliação / Evolução</h3>
+        ${state.anamnesis.allergies ? `<p><strong>Alergias/Intolerâncias:</strong> ${state.anamnesis.allergies}</p>` : ''}
+        ${state.anamnesis.complaint ? `<p><strong>Queixa Principal:</strong> ${state.anamnesis.complaint}</p>` : ''}
+        ${state.anamnesis.hpp ? `<p><strong>HPP:</strong> ${state.anamnesis.hpp}</p>` : ''}
+        ${state.anamnesis.meds ? `<p><strong>Medicamentos:</strong> ${state.anamnesis.meds}</p>` : ''}
+        ${state.anamnesis.gesTrim ? `<p><strong>Trimestre:</strong> ${state.anamnesis.gesTrim}${state.anamnesis.gesGain ? ` • <strong>Ganho Ponderal:</strong> ${state.anamnesis.gesGain}` : ''}</p>` : ''}
+        ${state.anamnesis.gesExams ? `<p><strong>Exames Pré-natal:</strong> ${state.anamnesis.gesExams}</p>` : ''}
+        ${state.anamnesis.pedCurve ? `<p><strong>Curva de Crescimento:</strong> ${state.anamnesis.pedCurve}</p>` : ''}
+        ${state.anamnesis.pedFort ? `<p><strong>Fortificação de LH:</strong> ${state.anamnesis.pedFort}</p>` : ''}
+        ${state.anamnesis.screening ? `<p><strong>Triagem Nutricional:</strong> ${state.anamnesis.screening}</p>` : ''}
+        ${state.anamnesis.critBh ? `<p><strong>Balanço Hídrico (24h):</strong> ${state.anamnesis.critBh}</p>` : ''}
+        ${state.anamnesis.critDva ? `<p><strong>Drogas Vasoativas / Sedação:</strong> ${state.anamnesis.critDva}</p>` : ''}
+        ${state.anamnesis.gi ? `<p><strong>Tolerância GI:</strong> ${state.anamnesis.gi}</p>` : ''}
+        ${(state.anthropometry.waist || state.anthropometry.calf) ? `<p><strong>Antropometria:</strong> ${state.anthropometry.waist ? `Cintura ${state.anthropometry.waist} cm • ` : ''}${state.anthropometry.hip ? `Quadril ${state.anthropometry.hip} cm • ` : ''}${state.anthropometry.calf ? `Panturrilha ${state.anthropometry.calf} cm` : ''}</p>` : ''}
+        ${state.anamnesis.conduct ? `<p><strong>Conduta:</strong> ${state.anamnesis.conduct}</p>` : ''}
+      </div>` : '';
+
+      const totKcal = (showOral ? oral.kcal : 0) + (showEnt ? ent.kcal : 0);
+      const totPtn = (showOral ? oral.ptn : 0) + (showEnt ? ent.ptn : 0);
+
+      const sheetEl = document.getElementById('print-sheet');
+      if (state.pro.letterheadData) {
+        sheetEl.style.backgroundImage = `url(${state.pro.letterheadData})`;
+        sheetEl.style.backgroundSize = 'cover';
+        sheetEl.style.backgroundPosition = 'center top';
+        sheetEl.style.backgroundRepeat = 'no-repeat';
+      } else {
+        sheetEl.style.backgroundImage = '';
+      }
+
+      sheetEl.innerHTML = `
+        <div class="pdf-header-bar pb-3 flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            ${state.pro.logoData ? `<img src="${state.pro.logoData}" alt="Logo" class="h-12 max-w-[110px] object-contain rounded" />` : ''}
+            <div>
+              <h1 class="font-display text-lg font-extrabold text-slate-900">Nexo Nutri</h1>
+              <p class="text-[11px] text-slate-500">${state.pro.place || 'Prescrição & Avaliação Nutricional'}</p>
+            </div>
+          </div>
+          <div class="text-right text-xs">
+            <div class="font-bold text-slate-900">${state.pro.name}</div>
+            <div class="text-slate-600">${state.pro.crn}</div>
+            ${state.pro.phone || state.pro.insta || state.pro.email ? `<div class="text-[10px] text-slate-500 mt-0.5">${[state.pro.phone, state.pro.insta, state.pro.email].filter(Boolean).join(' • ')}</div>` : ''}
+            <div class="text-[10px] text-slate-400">${new Date().toLocaleDateString('pt-BR')}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50/90 rounded-xl p-3 border border-slate-200">
+          <div><strong>Paciente:</strong> ${state.patient.name || '—'}</div>
+          <div><strong>Idade / Sexo:</strong> ${state.patient.age || '—'} / ${state.patient.sex}</div>
+          <div><strong>Leito / Reg.:</strong> ${state.patient.bed || '—'}</div>
+          <div><strong>Peso:</strong> ${state.patient.weight || '—'} kg</div>
+          <div><strong>Altura:</strong> ${state.patient.height || '—'} cm</div>
+          <div><strong>Perfil:</strong> ${state.profile.toUpperCase()}</div>
+        </div>
+
+        ${showGoals ? `<div class="pdf-soft-box rounded-xl p-3 flex flex-wrap justify-between gap-2 text-xs">
+          <span><strong>Meta:</strong> ${fmt(t.goalKcal)} kcal • ${fmt(t.goalPtn,1)}g PTN • ${fmt(t.goalWater)} mL água</span>
+          <span><strong>Prescrito:</strong> ${fmt(totKcal)} kcal • ${fmt(totPtn,1)}g PTN</span>
+        </div>` : ''}
+
+        ${(showHosp || showOral || showEnt || showExams || showEval) ? `${hospHtml}${oralHtml}${entHtml}${examsHtml}${evalHtml}` : `<div class="border border-dashed border-slate-300 rounded-xl p-8 text-center text-slate-400">Nenhuma seção preenchida selecionada para impressão.</div>`}
+
+        <div class="pt-8 mt-6 border-t border-slate-200 text-center text-xs text-slate-500">
+          ${state.pro.signatureData ? `<img src="${state.pro.signatureData}" alt="Assinatura" class="h-14 mx-auto mb-1 object-contain" />` : ''}
+          <div class="w-56 border-t border-slate-400 mx-auto pt-1 font-semibold text-slate-700">${state.pro.name} • ${state.pro.crn}</div>
+        </div>
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      syncInputsFromState();
+      updateConditionalBlocks();
+      initHospitalUI();
+      renderFoodSearchList();
+      renderEnteralCatalog();
+      renderExamsUI();
+      renderScreeningUI();
+      renderWeightChart();
+      saveAndRecalc();
+      setPrintTheme(state.printTheme || 'emerald');
+      setPrintDensity(state.printDensity || 'comfortable');
+      initSupabaseClient();
+    });
+
+    /* ==================== SUPABASE AUTH & CLOUD SYNC ==================== */
+    const SB_CONF_KEY = 'nexo_nutri_sb_conf';
+    let sbClient = null;
+    let sbUser = null;
+
+    function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+    function updateCloudUI() {
+      const dot = document.getElementById('cloud-status-dot');
+      const label = document.getElementById('cloud-status-label');
+      const loginBox = document.getElementById('auth-login-box');
+      const loggedBox = document.getElementById('auth-logged-box');
+      const emailEl = document.getElementById('auth-user-email');
+      if (sbUser) {
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+        if (label) label.textContent = 'Nuvem Conectada';
+        if (loginBox) loginBox.classList.add('hidden');
+        if (loggedBox) loggedBox.classList.remove('hidden');
+        if (emailEl) emailEl.textContent = sbUser.email || 'Prescritor';
+      } else {
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-300';
+        if (label) label.textContent = sbClient ? 'Entrar na Nuvem' : 'Conta & Nuvem (Offline)';
+        if (loginBox) loginBox.classList.remove('hidden');
+        if (loggedBox) loggedBox.classList.add('hidden');
+      }
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return showToast('Preencha URL e Anon Key do Supabase.');
+      localStorage.setItem(SB_CONF_KEY, JSON.stringify({ url, key }));
+      initSupabaseClient();
+      showToast('Configuração Supabase salva!');
+    }
+
+    async function initSupabaseClient() {
+      try {
+        const raw = localStorage.getItem(SB_CONF_KEY);
+        if (!raw || !window.supabase) { updateCloudUI(); return; }
+        const { url, key } = JSON.parse(raw);
+        const urlEl = document.getElementById('sb-url');
+        const keyEl = document.getElementById('sb-key');
+        if (urlEl) urlEl.value = url || '';
+        if (keyEl) keyEl.value = key || '';
+        sbClient = window.supabase.createClient(url, key);
+        const { data } = await sbClient.auth.getUser();
+        sbUser = data?.user || null;
+        updateCloudUI();
+      } catch (e) {
+        console.warn('Supabase init error', e);
+        updateCloudUI();
+      }
+    }
+
+    async function cloudSignUp() {
+      if (!sbClient) return showToast('Configure URL e Key do Supabase primeiro.');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) return showToast('Erro ao criar conta: ' + error.message);
+      sbUser = data?.user || null;
+      updateCloudUI();
+      showToast('Conta criada! Verifique seu e-mail se o Supabase exigir confirmação.');
+    }
+
+    async function cloudSignIn() {
+      if (!sbClient) return showToast('Configure URL e Key do Supabase primeiro.');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) return showToast('Erro ao entrar: ' + error.message);
+      sbUser = data?.user || null;
+      updateCloudUI();
+      showToast('Login realizado com sucesso!');
+      await cloudPullState();
+    }
+
+    async function cloudSignOut() {
+      if (sbClient) await sbClient.auth.signOut();
+      sbUser = null;
+      updateCloudUI();
+      showToast('Você saiu da conta.');
+    }
+
+    async function cloudPushState() {
+      if (!sbClient || !sbUser) return showToast('Faça login primeiro.');
+      syncActivePatientRecord();
+      const { error } = await sbClient.from('nexo_workspaces').upsert({
+        user_id: sbUser.id,
+        payload: state,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (error) return showToast('Erro ao sincronizar: ' + error.message);
+      showToast('Dados enviados para a nuvem!');
+    }
+
+    async function cloudPullState() {
+      if (!sbClient || !sbUser) return showToast('Faça login primeiro.');
+      const { data, error } = await sbClient.from('nexo_workspaces').select('payload').eq('user_id', sbUser.id).maybeSingle();
+      if (error) return showToast('Erro ao baixar dados: ' + error.message);
+      if (data && data.payload) {
+        state = { ...state, ...data.payload };
+        syncInputsFromState();
+        updateConditionalBlocks();
+        initHospitalUI();
+        renderFoodSearchList();
+        renderEnteralCatalog();
+        renderExamsUI();
+        renderScreeningUI();
+        renderWeightChart();
+        saveAndRecalc();
+        showToast('Atendimentos baixados da nuvem!');
+      } else {
+        showToast('Nenhum backup na nuvem ainda. Clique em "Enviar para Nuvem".');
+      }
+    }
+  </script>
+</body>
+</html>
